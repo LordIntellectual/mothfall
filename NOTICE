@@ -1,0 +1,24 @@
+Mothfall • Player Edition 1.0.0
+Copyright © 2026 Lord Intellectual
+Author — Lord Intellectual
+Contact — https://x.com/LordIntellectX
+Source for this release — https://github.com/LordIntellectual/mothfall/tree/v1.0.0
+
+The game code, shaders, tests and build scripts are licensed under the
+Mozilla Public License 2.0 (MPL-2.0). See LICENSE.
+
+This Source Code Form is subject to the terms of the Mozilla Public
+License, v. 2.0. If a copy of the MPL was not distributed with this
+file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+Nightfire, the Heat Seekers, branding, artwork and music are separate
+from the code licence. See ASSET-LICENSE.txt for permitted uses.
+
+This software is based in part on the work of the FreeType Team.
+Portions of this software are copyright © 2026 The FreeType Project
+(https://freetype.org). Mothfall also uses SDL2, OpenGL, libpng and zlib.
+Linux uses libmpg123. Windows uses dr_mp3, MinGW-w64 and NSIS.
+See NOTICES.txt in the Windows installation for runtime notices.
+Inter and JetBrains Mono are distributed under the SIL Open Font
+License 1.1. The fonts and their notices are in assets/fonts.
+Third-party components remain under their respective licences.

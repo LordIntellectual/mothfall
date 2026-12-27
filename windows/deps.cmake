@@ -1,0 +1,31 @@
+# SPDX-License-Identifier: MPL-2.0
+if(NOT MINGW OR NOT CMAKE_SIZEOF_VOID_P EQUAL 8)
+  message(FATAL_ERROR "Use the x64 MinGW toolchain")
+endif()
+set(BUILD_SHARED_LIBS OFF)
+set(SDL_SHARED OFF CACHE BOOL "")
+set(SDL_STATIC ON CACHE BOOL "")
+foreach(opt TEST TESTS HAPTIC JOYSTICK HIDAPI SENSOR RENDER MISC OPENGLES VULKAN)
+  set(SDL_${opt} OFF CACHE BOOL "")
+endforeach()
+set(SDL2_DISABLE_INSTALL ON CACHE BOOL "")
+set(SDL2_DISABLE_UNINSTALL ON CACHE BOOL "")
+add_subdirectory("${VENDOR}/SDL" sdl EXCLUDE_FROM_ALL)
+
+foreach(opt BZIP2 BROTLI HARFBUZZ PNG ZLIB HVF)
+  set(FT_DISABLE_${opt} ON CACHE BOOL "")
+endforeach()
+add_subdirectory("${VENDOR}/freetype" freetype EXCLUDE_FROM_ALL)
+
+# Use the upstream generic PNG configuration for a self-contained cross build.
+set(Z adler32 compress crc32 deflate infback inffast inflate inftrees trees uncompr zutil)
+set(P png pngerror pngget pngmem pngpread pngread pngrio pngrtran pngrutil
+      pngset pngtrans pngwio pngwrite pngwtran pngwutil)
+list(TRANSFORM Z PREPEND "${VENDOR}/zlib/")
+list(TRANSFORM P PREPEND "${VENDOR}/libpng/")
+list(TRANSFORM Z APPEND ".c")
+list(TRANSFORM P APPEND ".c")
+configure_file("${VENDOR}/libpng/scripts/pnglibconf.h.prebuilt" pnglibconf.h COPYONLY)
+add_library(pixels STATIC ${Z} ${P})
+target_include_directories(pixels PUBLIC "${VENDOR}/zlib" "${VENDOR}/libpng" "${CMAKE_CURRENT_BINARY_DIR}")
+target_compile_definitions(pixels PRIVATE PNG_INTEL_SSE_OPT=0)

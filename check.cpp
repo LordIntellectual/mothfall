@@ -1,0 +1,114 @@
+// SPDX-License-Identifier: MPL-2.0
+#include "input.hpp"
+#include <SDL_opengl.h>
+#include <filesystem>
+#include <stdexcept>
+using namespace mf;
+void verify(bool condition, const char *message) {
+    if (!condition)
+        throw std::runtime_error(message);
+}
+int main(int argc, char **argv) {
+    verify(argc >= 2, "missing assets");
+    Screen screen(true, false, 1280, 720, false);
+    Draw draw(argv[1], false, screen.window);
+    Mixer mixer(argv[1]);
+    AudioBlock block{};
+    auto music = [&](Score score, int expected) {
+        int loud = 0;
+        for (int i = 0; i < hz; ++i) {
+            mixer.mixBlock(block, 100, false, false, false, score);
+            if (i >= hz / 2)
+                for (int sample : block)
+                    loud = max(loud, std::abs(sample));
+        }
+        verify(mixer.song() == expected && loud > 300, "music playback");
+    };
+    Audio audio(argv[1], true);
+    Game g(118);
+    Controller c{g, screen, audio, {}};
+    auto wait = [&](int seconds) {
+        for (int n = 0; n < seconds * hz; ++n)
+            c.tick();
+    };
+    auto show = [&](string label) {
+        View(draw, g, c.ui, c.frames).render(screen);
+        verify(glGetError() == GL_NO_ERROR, "graphics");
+        if (argc > 2)
+            verify(screen.saveFrame(string(argv[2]) + "/" + label + ".png"), "preview");
+        SDL_GL_SwapWindow(screen.window);
+    };
+    verify(defaultDir().ends_with("mothfall-player"), "save path");
+    c.key(SDLK_TAB);
+    wait(120);
+    verify(g.page == Page::Title && g.tick == 0, "title requires input");
+    music(scoreFor(g), 0);
+    show("title");
+    c.key(SDLK_DOWN);
+    c.key(SDLK_RETURN);
+    wait(60);
+    verify(g.page == Page::Hangar, "armory requires input");
+    c.key(SDLK_ESCAPE);
+    c.mouse(titleButtons[0].mid(), true);
+    verify(g.page == Page::Combat, "start");
+    music(scoreFor(g), 1);
+    music(Score::Boss, 4);
+    music(scoreFor(g), 1);
+    auto start = g.pos;
+    wait(3);
+    verify((g.pos - start).sq() == 0 && !g.dash && g.dashCD == 0, "idle position");
+    verify(g.stats.kills || !g.shots.empty() || !g.fields.empty(), "weapons");
+    g.stepFrame({{1, 0}, false});
+    verify(g.pos.x > start.x, "move");
+    auto stopped = g.pos;
+    c.tick();
+    verify((g.pos - stopped).sq() == 0, "release");
+    g.stepFrame({{0, 1}, true});
+    verify(g.dash && g.dashCD > 0, "dash");
+    wait(1);
+    stopped = g.pos;
+    wait(1);
+    verify((g.pos - stopped).sq() == 0, "dash completion");
+    show("combat");
+    SDL_Event e{};
+    e.type = SDL_WINDOWEVENT;
+    e.window.event = SDL_WINDOWEVENT_FOCUS_LOST;
+    SDL_PushEvent(&e);
+    c.pump();
+    auto t = g.tick;
+    wait(3);
+    verify(c.ui.paused && g.tick == t, "focus loss");
+    show("pause");
+    c.key(SDLK_ESCAPE);
+    g.stats.xp = g.required();
+    c.tick();
+    t = g.tick;
+    wait(90);
+    verify(g.page == Page::Choice && g.tick == t, "draft requires input");
+    auto card = g.cards[2];
+    show("cards");
+    c.key(SDLK_3);
+    verify(g.page == Page::Combat && g.mounts[card.w].rank == card.tier, "key pick");
+    g.prepareCards();
+    c.mouse(cardBox(1).mid(), true);
+    verify(g.page == Page::Combat, "click pick");
+    g.prepareCards();
+    c.key(SDLK_RIGHT);
+    verify(g.choice == 1, "arrow selection");
+    c.key(SDLK_RETURN);
+    verify(g.page == Page::Combat, "confirm pick");
+    int saves = 0;
+    g.onSave = [&](const Profile &) { ++saves; };
+    g.end("Silk Scout");
+    c.key(SDLK_RETURN);
+    verify(g.page == Page::Results, "keep death transition");
+    wait(120);
+    verify(g.page == Page::Results && g.profile.runs == 1 && saves == 1, "debrief requires input");
+    show("report");
+    c.key(SDLK_t);
+    wait(30);
+    verify(g.page == Page::Title, "return");
+    c.key(SDLK_RETURN);
+    verify(g.page == Page::Combat && g.profile.runs == 1, "next run");
+    std::puts("Player checks passed.");
+}

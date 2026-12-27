@@ -1,0 +1,63 @@
+# Mothfall
+
+Take control of Nightfire in a neon survival arcade game. Dodge the swarm, rescue the Heat Seekers and build a missile arsenal before Mothman Aurelius rises at the 25-minute mark.
+
+**[Download for Windows 11 x64](https://github.com/LordIntellectual/mothfall/releases/download/v1.0.0/Mothfall-Setup-1.0.0-x64.exe)** · **[Download for Linux x86-64](https://github.com/LordIntellectual/mothfall/releases/download/v1.0.0/Mothfall-Player-linux-x86_64.tar.gz)** · [Release notes and checksums](https://github.com/LordIntellectual/mothfall/releases/tag/v1.0.0)
+
+## Play
+
+Both editions run offline and need OpenGL 3.3 or newer. Choose the installer or the Linux player archive for the complete game. GitHub's automatic source archives contain code only.
+
+**Windows** — Open the installer, choose **Install**, then **Finish**. Leave **Play Mothfall** checked to launch immediately. Reopen it from the Start menu. Setup installs for your account and keeps your progress during repairs and uninstall. This unsigned build has been tested under Wine in Windows 11 mode. Native Windows testing is pending.
+
+**Linux** — Extract the entire player archive. Open a terminal in the extracted Mothfall directory and run `./mothfall`. You need SDL2, OpenGL, FreeType, libpng, libmpg123 and a compatible C++ runtime. The release was built on Ubuntu 24.04-compatible Linux.
+
+**Flashing lights and fast motion.** Reduced effects are available in the pause menu and through `--reduced-fx`. Bright flashes remain.
+
+| Action | Input |
+| --- | --- |
+| Start | Enter or click Launch Run |
+| Move | WASD or arrows |
+| Dash | Space while moving |
+| Choose an upgrade | 1, 2, 3 or left click |
+| Pause or change options | Esc or P |
+| Fullscreen | F11 |
+| Mute | M |
+
+Weapons fire automatically. Collect blue crystals to level up. The fight pauses until you choose an upgrade. Rescue five Heat Seekers to call in a flyover. Completed runs earn Cinders for permanent Armory unlocks. See [the play guide](PLAY.txt) for more controls.
+
+## Build from source
+
+The engine and game logic are open source. Character artwork, game art and music ship separately in the official game downloads. For a personal build, copy the **assets** directory from the matching installed version or extracted Linux game into the repository root. Keep `assets/art`, `assets/audio` and `assets/fonts` together.
+
+### Linux
+
+Install CMake, a C++20 compiler, pkg-config and development packages for the game libraries. On Ubuntu 24.04 the following builds and tests the game in a graphical session.
+
+```sh
+sudo apt install build-essential cmake pkg-config libsdl2-dev libgl-dev libfreetype6-dev libpng-dev libmpg123-dev
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build --parallel 4
+ctest --test-dir build --output-on-failure
+cp -R assets build/
+./build/mothfall
+```
+
+### Windows x64 from Linux
+
+With the same assets in place, use Python 3.12+, MinGW-w64 with POSIX threads, CMake, Ninja, curl, FFmpeg and NSIS with the x64 Unicode target. On Ubuntu 24.04 run
+
+```sh
+sudo apt install python3 cmake ninja-build g++-mingw-w64-x86-64-posix curl ffmpeg nsis
+python3 windows/build.py
+```
+
+The script verifies pinned library downloads, builds in a temporary directory and writes the installer to `dist/`. Personal builds using the official assets are for private use.
+
+## Code and character rights
+
+The code is licensed under the [Mozilla Public License 2.0](LICENSE). If you distribute modified versions, make the source of the covered files available to recipients under the MPL.
+
+Nightfire, the Heat Seekers, branding, artwork and soundtrack have [separate permissions](ASSET-LICENSE.txt). You can play, make personal builds, stream and monetise gameplay, and share complete unchanged official packages free of charge. For a public fork, use your own assets and branding unless you have separate permission. See [NOTICE](NOTICE) for credits and third-party terms.
+
+By [Lord Intellectual](https://x.com/LordIntellectX). No support or warranty. [Forks only, no pull requests](CONTRIBUTING.md).

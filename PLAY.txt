@@ -1,0 +1,41 @@
+NIGHTFIRE  /  MOTHFALL
+Player Edition    •    Linux x86-64
+
+The Solar Crown rises in 25 minutes. Take down Mothman Aurelius before
+the clock reaches 35 minutes. The Last Light will come for you either
+way. Break the Crown first and the victory is yours.
+
+Bright flashes, screen shake and fast movement. For reduced glow and
+no camera shake, launch with --reduced-fx. Bright effects remain.
+
+GET STARTED
+Extract the entire folder. Keep the assets folder beside the executable.
+Launch mothfall or open a terminal in this folder and run ./mothfall
+For lower graphics load and a 30 fps cap use ./mothfall --lite
+
+Arrows + Enter or left click    Navigate and launch
+WASD or arrow keys              Move
+Space while moving              Dash through danger
+1, 2, 3 or click                Choose an upgrade
+Left / Right + Enter            Choose an upgrade with the keyboard
+Esc, P or right click           Pause, options or return from the guide
+F11                             Toggle fullscreen
+M, minus, equals                Mute or adjust volume
+Enter or T at results           Play again or return to the title
+
+Weapons fire on their own. Collect blue crystals to level up. Take
+your time picking a weapon. The action waits until you confirm.
+Bring five lost Heat Seekers home to call in a missile flyover.
+Bank Cinders after each completed run for permanent Armory unlocks.
+
+Progress is stored locally in the mothfall-player folder in your
+user data directory. Closing during a fight leaves the last completed
+run intact. Use --no-save for a fresh session without progress writes.
+
+Requires SDL2, OpenGL 3.3, FreeType, libpng16, libmpg123 and a compatible C++ runtime.
+Fonts and license are in assets/fonts.
+
+SOURCE AND ASSETS
+Source code under the Mozilla Public License 2.0
+https://github.com/LordIntellectual/mothfall/tree/v1.0.0
+See LICENSE, NOTICE and ASSET-LICENSE.txt for terms and credits.

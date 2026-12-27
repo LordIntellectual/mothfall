@@ -1,0 +1,30 @@
+Mothfall • Character, branding and asset permissions
+Lord Intellectual • https://x.com/LordIntellectX
+
+The Mozilla Public License 2.0 applies to the source code. It does not
+license the Nightfire or Heat Seeker characters, their visual designs,
+the Mothfall or Nightfire branding and logos, or the game artwork,
+sprites and soundtrack supplied with official releases.
+
+Lord Intellectual reserves all rights held in these characters, designs,
+brands and assets except for the following permissions.
+
+You may
+  • Install and play the game, make backup copies, and use the assets in
+    personal, unpublished builds of Mothfall, including modified builds.
+  • Publish and monetise your own gameplay videos, streams, commentary,
+    reviews and screenshots, including the music heard during gameplay.
+  • Share complete, unchanged official Mothfall release packages for
+    free, with all original files and notices intact.
+
+These permissions do not include selling the assets or official packages,
+redistributing the assets separately or in modified builds, publishing
+the soundtrack on its own, or using Nightfire or the other characters
+and branding in other projects or merchandise. Ask for separate
+permission for those uses. Do not imply official approval or affiliation.
+
+You can use, modify and distribute the code under the MPL 2.0, including
+commercially. For a published fork, use your own branding and replace
+the reserved content unless you have separate permission. This notice
+does not restrict any rights under the MPL, third-party licences or
+applicable law. The fonts are covered by their own licence in assets/fonts.

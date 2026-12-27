@@ -1,0 +1,242 @@
+// SPDX-License-Identifier: MPL-2.0
+#pragma once
+#include "audio.hpp"
+#include "view.hpp"
+
+namespace mf {
+struct Controller {
+    Game &g;
+    Screen &screen;
+    Audio &audio;
+    Options ui;
+    bool done = false, dash = false;
+    int frames = 0;
+    void changePage(int i) {
+        ui.index = i;
+        if (i == 0)
+            g.begin();
+        else {
+            g.page = i == 1 ? Page::Hangar : Page::FieldGuide;
+        }
+        audio.play(i == 0 ? Sound::Launch : Sound::Select, frames);
+    }
+    void back() {
+        ui.index = 0;
+        ui.paused = false;
+        g.enterTitle();
+        audio.play(Sound::Tap, frames);
+    }
+    void option(int dir) {
+        switch (ui.setting) {
+        case 0:
+            ui.paused = false;
+            break;
+        case 1:
+            if (dir == 0)
+                ui.muted = !ui.muted;
+            else {
+                ui.muted = false;
+                ui.volume = clamp(ui.volume + 5 * dir, 0, 100);
+            }
+            break;
+        case 2:
+            ui.muted = !ui.muted;
+            break;
+        case 3:
+            ui.reduced = !ui.reduced;
+            break;
+        case 4:
+            ui.focusPause = !ui.focusPause;
+            break;
+        case 5:
+            screen.toggle();
+            break;
+        case 6:
+            if (dir == 0) {
+                if (ui.confirm > 0)
+                    done = true;
+                else
+                    ui.confirm = 160;
+            }
+            break;
+        }
+    }
+    void key(SDL_Keycode k) {
+        const bool enter = k == SDLK_RETURN || k == SDLK_KP_ENTER;
+        if (k == SDLK_F11) {
+            screen.toggle();
+            return;
+        }
+        if (k == SDLK_F3) {
+            ui.showStats = !ui.showStats;
+            return;
+        }
+        if (k == SDLK_m) {
+            ui.muted = !ui.muted;
+            ui.activity = 96;
+            return;
+        }
+        if (k == SDLK_MINUS || k == SDLK_EQUALS || k == SDLK_PLUS) {
+            ui.volume = clamp(ui.volume + (k == SDLK_MINUS ? -5 : 5), 0, 100);
+            ui.muted = false;
+            ui.activity = 96;
+            return;
+        }
+        if (k == SDLK_ESCAPE || k == SDLK_p) {
+            if ((g.page == Page::Hangar || g.page == Page::FieldGuide) && !ui.paused) {
+                back();
+                return;
+            }
+            ui.paused = !ui.paused;
+            ui.setting = 0;
+            ui.confirm = 0;
+            dash = false;
+            return;
+        }
+        int dx = (k == SDLK_RIGHT) - (k == SDLK_LEFT);
+        int dy = (k == SDLK_DOWN) - (k == SDLK_UP);
+        if (ui.paused) {
+            if (dy) {
+                ui.setting = (ui.setting + dy + 7) % 7;
+                ui.confirm = 0;
+            } else if (enter || dx)
+                option(dx);
+            audio.play(Sound::Tap, frames);
+            return;
+        }
+        if (g.page == Page::Title) {
+            if (dy) {
+                ui.index = (ui.index + dy + 3) % 3;
+                audio.play(Sound::Tap, frames);
+            }
+            if (enter || k == SDLK_SPACE)
+                changePage(ui.index);
+        } else if (g.page == Page::Hangar || g.page == Page::FieldGuide) {
+            if (enter) {
+                back();
+                return;
+            }
+            if (g.page == Page::Hangar)
+                ui.hangar = (ui.hangar + dx + dy * 5 + 10) % 10;
+            else
+                ui.guide = (ui.guide + dx + dy * 6 + 18) % 18;
+            if (dx || dy)
+                audio.play(Sound::Tap, frames);
+        } else if (g.page == Page::Choice) {
+            if (dx) {
+                g.choice = (g.choice + dx + 3) % 3;
+                audio.play(Sound::Tap, frames);
+            }
+            if ((k >= SDLK_1 && k <= SDLK_3) || enter) {
+                g.choose(enter ? g.choice : int(k - SDLK_1));
+                audio.play(Sound::Select, frames);
+            }
+        } else if (g.page == Page::Results && g.timer <= resultsTime - finaleTicks) {
+            if (enter)
+                changePage(0);
+            else if (k == SDLK_t)
+                back();
+        } else if (k == SDLK_SPACE)
+            dash = true;
+    }
+    void mouse(Vec p, bool click) {
+        ui.mouse = p;
+        ui.mouseTtl = 140;
+        SDL_ShowCursor(SDL_ENABLE);
+        if (ui.paused) {
+            for (int i = 0; i < 7; ++i)
+                if (Box{400, 193.f + i * 54, 480, 46}.has(p)) {
+                    if (i != ui.setting)
+                        ui.confirm = 0;
+                    ui.setting = i;
+                    if (click)
+                        option(i == 1 ? (p.x < 620 ? -1 : 1) : 0);
+                }
+        } else if (g.page == Page::Title) {
+            for (int i = 0; i < 3; ++i)
+                if (titleButtons[i].has(p)) {
+                    if (ui.index != i)
+                        audio.play(Sound::Tap, frames);
+                    ui.index = i;
+                    if (click)
+                        changePage(i);
+                }
+        } else if (g.page == Page::Choice) {
+            for (int i = 0; i < 3; ++i)
+                if (cardBox(i).has(p)) {
+                    g.choice = i;
+                    if (click) {
+                        g.choose(i);
+                        audio.play(Sound::Select, frames);
+                    }
+                }
+        } else if (g.page == Page::Results && click && g.timer <= resultsTime - finaleTicks) {
+            if (Box{70, 624, 165, 45}.has(p))
+                changePage(0);
+            else if (Box{246, 624, 165, 45}.has(p))
+                back();
+        } else if ((g.page == Page::Hangar || g.page == Page::FieldGuide) && click &&
+                   Box{241, 642, 120, 45}.has(p)) {
+            back();
+        } else if (g.page == Page::Hangar) {
+            for (int i = 0; i < weaponCount; ++i)
+                if (armoryBox(i).has(p)) {
+                    ui.hangar = i;
+                }
+        } else if (g.page == Page::FieldGuide) {
+            for (int i = 0; i < enemyKinds; ++i)
+                if (guideBox(i).has(p)) {
+                    ui.guide = i;
+                }
+        }
+    }
+    void pump() {
+        SDL_Event e;
+        while (SDL_PollEvent(&e)) {
+            if (e.type == SDL_QUIT) {
+                done = true;
+                return;
+            }
+            if (e.type == SDL_WINDOWEVENT && e.window.event == SDL_WINDOWEVENT_SIZE_CHANGED)
+                screen.resize();
+            if (e.type == SDL_WINDOWEVENT && e.window.event == SDL_WINDOWEVENT_FOCUS_LOST && ui.focusPause &&
+                !ui.paused && (g.page == Page::Combat || g.page == Page::Choice))
+                key(SDLK_ESCAPE);
+            if (e.type == SDL_KEYDOWN && !e.key.repeat)
+                key(e.key.keysym.sym);
+            if (e.type == SDL_MOUSEMOTION)
+                mouse(screen.mouse(e.motion.x, e.motion.y), false);
+            if (e.type == SDL_MOUSEBUTTONDOWN && e.button.button == SDL_BUTTON_LEFT)
+                mouse(screen.mouse(e.button.x, e.button.y), true);
+            if (e.type == SDL_MOUSEBUTTONDOWN && e.button.button == SDL_BUTTON_RIGHT)
+                key(SDLK_ESCAPE);
+        }
+    }
+    void tick() {
+        ++frames;
+        if (ui.mouseTtl > 0 && --ui.mouseTtl == 0)
+            SDL_ShowCursor(SDL_DISABLE);
+        if (ui.activity > 0)
+            --ui.activity;
+        if (ui.confirm > 0)
+            --ui.confirm;
+        if (ui.paused) {
+            dash = false;
+            return;
+        }
+        Input input;
+        if (g.page == Page::Combat) {
+            const Uint8 *state = SDL_GetKeyboardState(nullptr);
+            auto button = [&](SDL_Scancode a, SDL_Scancode b) { return float(state[a] || state[b]); };
+            input.move = {
+                button(SDL_SCANCODE_D, SDL_SCANCODE_RIGHT) - button(SDL_SCANCODE_A, SDL_SCANCODE_LEFT),
+                button(SDL_SCANCODE_S, SDL_SCANCODE_DOWN) - button(SDL_SCANCODE_W, SDL_SCANCODE_UP)};
+            input.dash = dash;
+        }
+        dash = false;
+        g.stepFrame(input);
+        for (auto cue : g.cues)
+            audio.play(cue, frames);
+    }
+};
+} // namespace mf
