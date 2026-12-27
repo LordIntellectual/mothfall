@@ -4,6 +4,8 @@ Take control of Nightfire in a neon survival arcade game. Dodge the swarm, rescu
 
 **[Download for Windows 11 x64](https://github.com/LordIntellectual/mothfall/releases/download/v1.0.0/Mothfall-Setup-1.0.0-x64.exe)** · **[Download for Linux x86-64](https://github.com/LordIntellectual/mothfall/releases/download/v1.0.0/Mothfall-Player-linux-x86_64.tar.gz)** · [Release notes and checksums](https://github.com/LordIntellectual/mothfall/releases/tag/v1.0.0)
 
+![Mothfall title](docs/promo/title.png)
+
 ## Play
 
 Both editions run offline and need OpenGL 3.3 or newer. Choose the installer or the Linux player archive for the complete game. GitHub's automatic source archives contain code only.
