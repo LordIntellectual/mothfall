@@ -2,6 +2,9 @@
 #include "paths.hpp"
 #include "preferences.hpp"
 #include "types.hpp"
+#ifdef __ANDROID__
+#include <SDL_system.h>
+#endif
 #include <cstdlib>
 #include <fstream>
 #include <sstream>
@@ -26,7 +29,10 @@ const array<Milestone, 10> research = {{
     {575, -1, "Siege command", "Start with a second random weapon."},
 }};
 string defaultDir() {
-#ifdef _WIN32
+#ifdef __ANDROID__
+    const char* dir = SDL_AndroidGetInternalStoragePath();
+    return dir ? string(dir) + "/" + campaignName : string();
+#elif defined(_WIN32)
     auto base = localData();
     return base.empty() ? string() : base + "/" + campaignName;
 #else

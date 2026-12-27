@@ -5,7 +5,15 @@
 #include "preferences.hpp"
 
 namespace mf {
+inline constexpr Box pausePad{940, 13, 80, 80}, optionsPad{67, 645, 205, 61};
+inline constexpr Box backPad{62, 626, 192, 70};
+inline constexpr Box replayPad{70, 612, 213, 70}, titlePad{299, 612, 213, 70};
+
 struct Options : Preferences {
+    bool touch = false, swapped = false, steering = false;
+    Vec anchor{}, stick{};
+    Vec dashCenter() const { return {swapped ? 146.f : 1134.f, 518}; }
+    Vec stickCenter() const { return steering ? anchor : Vec{swapped ? 1120.f : 160.f, 510}; }
     bool paused = false, muted = false, quiet = false, reduced = false;
     bool showStats = false, saveWarning = false;
     int index = 0, guide = 0, hangar = 0, setting = 0;
@@ -69,6 +77,7 @@ struct View {
     void draft();
     void report();
     void overlay();
+    void touchControls();
     void badge(int w, int rank, Vec p, float scale);
     void settingRow(int i, string_view label, string_view status);
 };

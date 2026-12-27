@@ -52,7 +52,7 @@ const Enemy* Game::boss() const {
     return nullptr;
 }
 void Game::enterTitle() {
-    if (page == Page::Results) {
+    if (page == Page::Results || page == Page::Combat || page == Page::Choice) {
         Game fresh(rng.s, profile, visuals);
         fresh.onSave = std::move(onSave);
         *this = std::move(fresh);

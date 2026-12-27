@@ -3,7 +3,12 @@
 #define GL_GLEXT_PROTOTYPES
 #endif
 #include "gfx.hpp"
+#ifdef __ANDROID__
+#include <GLES3/gl3.h>
+#include "files.hpp"
+#else
 #include <SDL_opengl.h>
+#endif
 #ifdef _WIN32
 #include "files.hpp"
 #include "gl_loader.hpp"
@@ -68,6 +73,13 @@ Screen::Screen(bool hidden, bool full, int w, int h, bool vsync) {
 #ifdef _WIN32
     SDL_SetMainReady();
     SDL_SetHint(SDL_HINT_WINDOWS_DPI_AWARENESS, "permonitorv2");
+#elif defined(__ANDROID__)
+    SDL_SetHint(SDL_HINT_ORIENTATIONS, "LandscapeLeft LandscapeRight");
+    // Prefer the Java audio queue on Android, retaining native fallbacks.
+    SDL_SetHint(SDL_HINT_AUDIODRIVER, "android,aaudio,openslES");
+    SDL_SetHint(SDL_HINT_ANDROID_TRAP_BACK_BUTTON, "1");
+    SDL_SetHint(SDL_HINT_TOUCH_MOUSE_EVENTS, "0");
+    SDL_SetHint(SDL_HINT_MOUSE_TOUCH_EVENTS, "0");
 #else
     SDL_SetHint(SDL_HINT_VIDEO_X11_NET_WM_BYPASS_COMPOSITOR, "0");
 #endif
@@ -75,8 +87,16 @@ Screen::Screen(bool hidden, bool full, int w, int h, bool vsync) {
     if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_TIMER) < 0)
         fail(SDL_GetError());
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 3);
+#ifdef __ANDROID__
+    SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 0);
+    SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_ES);
+    SDL_GL_SetAttribute(SDL_GL_RED_SIZE, 8);
+    SDL_GL_SetAttribute(SDL_GL_GREEN_SIZE, 8);
+    SDL_GL_SetAttribute(SDL_GL_BLUE_SIZE, 8);
+#else
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 3);
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE);
+#endif
     SDL_GL_SetAttribute(SDL_GL_DOUBLEBUFFER, 1);
 #ifdef _WIN32
     SDL_Rect desktop{};
@@ -161,6 +181,11 @@ bool Screen::saveFrame(const string& path) const {
 }
 namespace {
 GLuint compile(GLenum kind, const char* source) {
+#ifdef __ANDROID__
+    const string mobile = string("#version 300 es\nprecision highp float;\nprecision highp int;\n"
+                                 "precision highp sampler2D;\n") + (std::strchr(source, '\n') + 1);
+    source = mobile.c_str();
+#endif
     GLuint s = glCreateShader(kind);
     glShaderSource(s, 1, &source, nullptr);
     glCompileShader(s);
@@ -298,7 +323,12 @@ struct Target {
         h = y;
         glGenTextures(1, &texture);
         glBindTexture(GL_TEXTURE_2D, texture);
+#ifdef __ANDROID__
+        // RGBA8 remains blendable on ES 3 without half-float render targets.
+        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, w, h, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
+#else
         glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA16F, w, h, 0, GL_RGBA, GL_HALF_FLOAT, nullptr);
+#endif
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
@@ -357,7 +387,7 @@ struct Draw::Impl {
         int x = 6, y = 6, shelf = 0;
         for (int k = 0; k < 3; ++k) {
             FT_Face face{};
-#ifdef _WIN32
+#if defined(_WIN32) || defined(__ANDROID__)
             auto bytes = readAsset(root + "/fonts/" + files[k]);
             if (bytes.empty() || FT_New_Memory_Face(lib, bytes.data(), FT_Long(bytes.size()), 0, &face))
 #else
@@ -413,7 +443,7 @@ struct Draw::Impl {
                 Image() : png_image{} { version = PNG_IMAGE_VERSION; }
                 ~Image() { png_image_free(this); }
             } img;
-#ifdef _WIN32
+#if defined(_WIN32) || defined(__ANDROID__)
             auto bytes = readAsset(file);
             if (bytes.empty() || !png_image_begin_read_from_memory(&img, bytes.data(), bytes.size()))
 #else

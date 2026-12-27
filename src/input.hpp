@@ -11,6 +11,12 @@ struct Controller {
     Options ui;
     bool done = false, dash = false;
     int frames = 0;
+    SDL_FingerID thumb = 0;
+    void release() {
+        ui.steering = false;
+        ui.stick = {};
+        dash = false;
+    }
     void changePage(int i) {
         ui.index = i;
         if (i == 0)
@@ -46,16 +52,25 @@ struct Controller {
             ui.reduced = !ui.reduced;
             break;
         case 4:
-            ui.focusPause = !ui.focusPause;
+            if (ui.touch)
+                ui.swapped = !ui.swapped;
+            else
+                ui.focusPause = !ui.focusPause;
             break;
         case 5:
-            screen.toggle();
+            if (ui.touch)
+                ui.showStats = !ui.showStats;
+            else
+                screen.toggle();
             break;
         case 6:
             if (dir == 0) {
-                if (ui.confirm > 0)
-                    done = true;
-                else
+                if (ui.confirm > 0) {
+                    if (ui.touch && g.page != Page::Title)
+                        back();
+                    else
+                        done = true;
+                } else
                     ui.confirm = 160;
             }
             break;
@@ -63,7 +78,7 @@ struct Controller {
     }
     void key(SDL_Keycode k) {
         const bool enter = k == SDLK_RETURN || k == SDLK_KP_ENTER;
-        if (k == SDLK_F11) {
+        if (k == SDLK_F11 && !ui.touch) {
             screen.toggle();
             return;
         }
@@ -82,7 +97,8 @@ struct Controller {
             ui.activity = 96;
             return;
         }
-        if (k == SDLK_ESCAPE || k == SDLK_p) {
+        if (k == SDLK_ESCAPE || k == SDLK_p || k == SDLK_AC_BACK) {
+            release();
             if ((g.page == Page::Hangar || g.page == Page::FieldGuide) && !ui.paused) {
                 back();
                 return;
@@ -90,7 +106,6 @@ struct Controller {
             ui.paused = !ui.paused;
             ui.setting = 0;
             ui.confirm = 0;
-            dash = false;
             return;
         }
         int dx = (k == SDLK_RIGHT) - (k == SDLK_LEFT);
@@ -142,15 +157,22 @@ struct Controller {
     void mouse(Vec p, bool click) {
         ui.mouse = p;
         ui.mouseTtl = 140;
-        SDL_ShowCursor(SDL_ENABLE);
+        if (!ui.touch)
+            SDL_ShowCursor(SDL_ENABLE);
+        if (ui.touch && click && !ui.paused &&
+            ((g.page == Page::Title && optionsPad.has(p)) ||
+             ((g.page == Page::Combat || g.page == Page::Choice) && pausePad.has(p)))) {
+            key(SDLK_ESCAPE);
+            return;
+        }
         if (ui.paused) {
             for (int i = 0; i < 7; ++i)
-                if (Box{400, 193.f + i * 54, 480, 46}.has(p)) {
+                if (Box{400, 189.f + i * 54, 480, 53}.has(p)) {
                     if (i != ui.setting)
                         ui.confirm = 0;
                     ui.setting = i;
                     if (click)
-                        option(i == 1 ? (p.x < 620 ? -1 : 1) : 0);
+                        option(i == 1 ? (p.x < 640 ? -1 : 1) : 0);
                 }
         } else if (g.page == Page::Title) {
             for (int i = 0; i < 3; ++i)
@@ -171,12 +193,12 @@ struct Controller {
                     }
                 }
         } else if (g.page == Page::Results && click && g.timer <= resultsTime - finaleTicks) {
-            if (Box{70, 624, 165, 45}.has(p))
+            if ((ui.touch ? replayPad : Box{70, 624, 165, 45}).has(p))
                 changePage(0);
-            else if (Box{246, 624, 165, 45}.has(p))
+            else if ((ui.touch ? titlePad : Box{246, 624, 165, 45}).has(p))
                 back();
         } else if ((g.page == Page::Hangar || g.page == Page::FieldGuide) && click &&
-                   Box{241, 642, 120, 45}.has(p)) {
+                   (ui.touch ? backPad : Box{241, 642, 120, 45}).has(p)) {
             back();
         } else if (g.page == Page::Hangar) {
             for (int i = 0; i < weaponCount; ++i)
@@ -190,6 +212,34 @@ struct Controller {
                 }
         }
     }
+    void finger(Uint32 type, SDL_FingerID id, Vec p) {
+        // Only the finger that started steering can move or release the stick.
+        if (type == SDL_FINGERUP) {
+            if (ui.steering && thumb == id)
+                release();
+            return;
+        }
+        if (type == SDL_FINGERMOTION) {
+            if (ui.steering && thumb == id) {
+                ui.stick = (p - ui.anchor).limit(63.f);
+                ui.anchor = p - ui.stick;
+            }
+            return;
+        }
+        if (ui.paused || g.page != Page::Combat || pausePad.has(p)) {
+            // Guard against a dash or movement tap as the draft slides in.
+            if (!ui.paused && g.page == Page::Choice && choiceTime - g.timer < 18)
+                return;
+            mouse(p, true);
+        } else if ((p - ui.dashCenter()).sq() <= sqr(95.f)) {
+            dash = true;
+        } else if (!ui.steering && ((p.x < center.x) != ui.swapped)) {
+            thumb = id;
+            ui.steering = true;
+            ui.anchor = p;
+            ui.stick = {};
+        }
+    }
     void pump() {
         SDL_Event e;
         while (SDL_PollEvent(&e)) {
@@ -197,11 +247,24 @@ struct Controller {
                 done = true;
                 return;
             }
-            if (e.type == SDL_WINDOWEVENT && e.window.event == SDL_WINDOWEVENT_SIZE_CHANGED)
+            if (e.type == SDL_WINDOWEVENT && e.window.event == SDL_WINDOWEVENT_SIZE_CHANGED) {
+                release();
                 screen.resize();
-            if (e.type == SDL_WINDOWEVENT && e.window.event == SDL_WINDOWEVENT_FOCUS_LOST && ui.focusPause &&
-                !ui.paused && (g.page == Page::Combat || g.page == Page::Choice))
-                key(SDLK_ESCAPE);
+            }
+            if (e.type == SDL_APP_WILLENTERBACKGROUND ||
+                (e.type == SDL_WINDOWEVENT && e.window.event == SDL_WINDOWEVENT_FOCUS_LOST)) {
+                release();
+                if (ui.focusPause && !ui.paused && (g.page == Page::Combat || g.page == Page::Choice))
+                    key(SDLK_ESCAPE);
+            }
+            if (ui.touch && (e.type == SDL_FINGERDOWN || e.type == SDL_FINGERUP ||
+                             e.type == SDL_FINGERMOTION)) {
+                const auto& f = e.tfinger;
+                finger(e.type, f.fingerId, screen.mouse(int(f.x * screen.winW), int(f.y * screen.winH)));
+            }
+            if (ui.touch && ((e.type == SDL_MOUSEMOTION && e.motion.which == SDL_TOUCH_MOUSEID) ||
+                             (e.type == SDL_MOUSEBUTTONDOWN && e.button.which == SDL_TOUCH_MOUSEID)))
+                continue;
             if (e.type == SDL_KEYDOWN && !e.key.repeat)
                 key(e.key.keysym.sym);
             if (e.type == SDL_MOUSEMOTION)
@@ -231,10 +294,14 @@ struct Controller {
             input.move = {
                 button(SDL_SCANCODE_D, SDL_SCANCODE_RIGHT) - button(SDL_SCANCODE_A, SDL_SCANCODE_LEFT),
                 button(SDL_SCANCODE_S, SDL_SCANCODE_DOWN) - button(SDL_SCANCODE_W, SDL_SCANCODE_UP)};
+            if (ui.steering && ui.stick.sq() > sqr(10.f))
+                input.move = ui.stick.unit();
             input.dash = dash;
         }
         dash = false;
         g.stepFrame(input);
+        if (g.page != Page::Combat)
+            release();
         for (auto cue : g.cues)
             audio.play(cue, frames);
     }

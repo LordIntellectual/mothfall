@@ -2,7 +2,7 @@
 #include "audio.hpp"
 #include "sim.hpp"
 #ifdef MOTHFALL_MUSIC
-#ifdef _WIN32
+#if defined(_WIN32) || defined(__ANDROID__)
 #include "music.hpp"
 #else
 #include <mpg123.h>
@@ -191,7 +191,7 @@ struct Mixer::Music {
     array<Sint16, 2> lastFrame{};
     static constexpr const char* files[] = {"menu.mp3", "combat-1.mp3", "combat-2.mp3", "combat-3.mp3",
                                             "boss.mp3"};
-#ifdef _WIN32
+#if defined(_WIN32) || defined(__ANDROID__)
     array<std::unique_ptr<Song>, bossSlot + 1> songs{};
     explicit Music(const string& root) {
         for (int i = 0; i <= bossSlot; ++i) {
@@ -251,7 +251,7 @@ struct Mixer::Music {
         return -1;
     }
     void rewindSlot(int index) {
-#ifdef _WIN32
+#if defined(_WIN32) || defined(__ANDROID__)
         if (index >= 0 && !songs[index]->rewind())
             songs[index].reset();
 #else
@@ -280,7 +280,7 @@ struct Mixer::Music {
         // Do not loop forever on an empty or malformed replacement track.
         size_t offset = 0;
         for (int attempts = 0; attempts < 5 && current >= 0 && offset < sizeof(out); ++attempts) {
-#ifdef _WIN32
+#if defined(_WIN32) || defined(__ANDROID__)
             constexpr size_t frameBytes = sizeof(Sint16) * 2;
             auto available = (sizeof(out) - offset) / frameBytes;
             size_t frames = songs[current]->read(out.data() + offset / sizeof(Sint16), available);

@@ -24,3 +24,12 @@ __pycache__/
 core
 core.*
 .DS_Store
+*.apk
+*.idsig
+*.jks
+*.keystore
+*.p12
+*.pem
+*.key
+local.properties
+.gradle/

@@ -38,6 +38,10 @@ int play(int argc, char **argv) {
         throw std::runtime_error("Cannot find game folder");
     const string assets = string(base.get()) + "assets";
     const auto pid = GetCurrentProcessId();
+#elif defined(__ANDROID__)
+    const string assets = "assets";
+    const auto pid = getpid();
+    full = true;
 #else
     const auto folder = fs::canonical("/proc/self/exe").parent_path();
     const string assets = (folder / "assets").string();
@@ -49,6 +53,9 @@ int play(int argc, char **argv) {
     Game game(hash32(u32(Clock::now().time_since_epoch().count()) ^ u32(pid)));
     Controller player{game, screen, audio, {}};
     auto &ui = player.ui;
+#ifdef __ANDROID__
+    ui.touch = true;
+#endif
     ui.reduced = reduced;
     ui.muted = mute;
     CampaignWriter writer;
@@ -113,8 +120,11 @@ int main(int argc, char **argv) {
             CreateEventW(nullptr, TRUE, TRUE, L"Local\\Mothfall.Player.Running"), CloseHandle);
 #endif
         return play(argc, argv);
-    } catch (const std::exception &) {
-#ifdef _WIN32
+    } catch (const std::exception &error) {
+#ifdef __ANDROID__
+        SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Mothfall startup failed: %s", error.what());
+        SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Mothfall", error.what(), nullptr);
+#elif defined(_WIN32)
         MessageBoxW(nullptr, L"Check that your graphics driver supports OpenGL 3.3 or newer. "
                              L"If the game files are missing, run Mothfall Setup again.",
                     L"Mothfall could not start", MB_ICONERROR | MB_OK);

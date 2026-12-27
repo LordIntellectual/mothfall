@@ -4,19 +4,23 @@ Take control of Nightfire in a neon survival arcade game. Dodge the swarm, rescu
 
 **[Download for Windows 11 x64](https://github.com/LordIntellectual/mothfall/releases/download/v1.0.0/Mothfall-Setup-1.0.0-x64.exe)** · **[Download for Linux x86-64](https://github.com/LordIntellectual/mothfall/releases/download/v1.0.0/Mothfall-Player-linux-x86_64.tar.gz)** · [Release notes and checksums](https://github.com/LordIntellectual/mothfall/releases/tag/v1.0.0)
 
+**[Download Android preview APK](https://github.com/LordIntellectual/mothfall/releases/download/v1.0.1/Mothfall-1.0.1-android.apk)** · [Android release and checksum](https://github.com/LordIntellectual/mothfall/releases/tag/v1.0.1)
+
 ![Mothfall title](docs/promo/title.png)
 
 ## Play
 
-Both editions run offline and need OpenGL 3.3 or newer. Choose the installer or the Linux player archive for the complete game. GitHub's automatic source archives contain code only.
+All editions run offline. Desktop builds need OpenGL 3.3 or newer. GitHub's automatic source archives contain code only.
 
 **Windows** — Open the installer, choose **Install**, then **Finish**. Leave **Play Mothfall** checked to launch immediately. Reopen it from the Start menu. Setup installs for your account and keeps your progress during repairs and uninstall. This unsigned build has been tested under Wine in Windows 11 mode. Native Windows testing is pending.
 
 **Linux** — Extract the entire player archive. Open a terminal in the extracted Mothfall directory and run `./mothfall`. You need SDL2, OpenGL, FreeType, libpng, libmpg123 and a compatible C++ runtime. The release was built on Ubuntu 24.04-compatible Linux.
 
+**Android preview** — Open the downloaded APK to install. Requires a 64-bit ARM or x86 device running Android 8.0 or later with OpenGL ES 3.0 and multitouch. Drag on the left to move and tap **Dash** on the right while moving. Tap a card to equip an upgrade. Swap sides in **Options**. [Installation, controls and personal builds](android/README.md).
+
 **Flashing lights and fast motion.** Reduced effects are available in the pause menu and through `--reduced-fx`. Bright flashes remain.
 
-| Action | Input |
+| Action | Desktop input |
 | --- | --- |
 | Start | Enter or click Launch Run |
 | Move | WASD or arrows |
@@ -31,6 +35,10 @@ Weapons fire automatically. Collect blue crystals to level up. The fight pauses 
 ## Build from source
 
 The engine and game logic are open source. Character artwork, game art and music ship separately in the official game downloads. For a personal build, copy the **assets** directory from the matching installed version or extracted Linux game into the repository root. Keep `assets/art`, `assets/audio` and `assets/fonts` together.
+
+### Android
+
+See the [Android build instructions](android/README.md#personal-builds-on-linux).
 
 ### Linux
 
