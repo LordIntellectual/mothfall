@@ -4,7 +4,7 @@ Take control of Nightfire in a neon survival arcade game. Dodge the swarm, rescu
 
 **[Download for Windows 11 x64](https://github.com/LordIntellectual/mothfall/releases/download/v1.0.2/Mothfall-Setup-1.0.2-x64.exe)** · **[Download for Linux x86-64](https://github.com/LordIntellectual/mothfall/releases/download/v1.0.2/Mothfall-Player-linux-x86_64.tar.gz)** · [Release notes and checksums](https://github.com/LordIntellectual/mothfall/releases/tag/v1.0.2)
 
-**[Download Android preview APK](https://github.com/LordIntellectual/mothfall/releases/download/v1.0.2/Mothfall-1.0.2-android.apk)** · [Android release and checksum](https://github.com/LordIntellectual/mothfall/releases/tag/v1.0.2)
+**[Download Android preview APK](https://github.com/LordIntellectual/mothfall/releases/download/v1.0.3/Mothfall-1.0.3-android.apk)** · [Android release and checksum](https://github.com/LordIntellectual/mothfall/releases/tag/v1.0.3)
 
 ![Mothfall title](docs/promo/title.png)
 

@@ -37,5 +37,5 @@ Fonts and license are in assets/fonts.
 
 SOURCE AND ASSETS
 Source code under the Mozilla Public License 2.0
-https://github.com/LordIntellectual/mothfall/tree/v1.0.2
+https://github.com/LordIntellectual/mothfall/tree/v1.0.3
 See LICENSE, NOTICE and ASSET-LICENSE.txt for terms and credits.

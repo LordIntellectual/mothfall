@@ -1,5 +1,8 @@
 // SPDX-License-Identifier: MPL-2.0
 #include "audio.hpp"
+#ifdef __ANDROID__
+#include "device_mixer.hpp"
+#endif
 #include "sim.hpp"
 #ifdef MOTHFALL_MUSIC
 #if defined(_WIN32) || defined(__ANDROID__)
@@ -399,12 +402,23 @@ Audio::Audio(const string& root, bool disabled) {
     request.format = AUDIO_S16SYS;
     request.channels = 2;
     request.samples = 512;
+    int changes = 0;
+#ifdef __ANDROID__
+    mixer = std::make_unique<DeviceMixer>(root);
+    request.callback = DeviceMixer::callback;
+    request.userdata = mixer.get();
+    changes = SDL_AUDIO_ALLOW_SAMPLES_CHANGE;
+#endif
+    SDL_AudioSpec obtained{};
     if (SDL_InitSubSystem(SDL_INIT_AUDIO) < 0 ||
-        !(device = SDL_OpenAudioDevice(nullptr, 0, &request, nullptr, 0))) {
+        !(device = SDL_OpenAudioDevice(nullptr, 0, &request, &obtained, changes))) {
+        mixer.reset();
         std::fprintf(stderr, "Audio unavailable. Continuing silently.\n");
         return;
     }
+#ifndef __ANDROID__
     mixer = std::make_unique<Mixer>(root);
+#endif
 }
 Audio::~Audio() {
     if (device)
@@ -413,6 +427,13 @@ Audio::~Audio() {
 void Audio::update(int volume, bool muted, bool quiet, bool pause, Score score) {
     if (!device)
         return;
+#ifdef __ANDROID__
+    mixer->update(volume, muted, quiet, pause, score);
+    if (!started) {
+        started = true;
+        SDL_PauseAudioDevice(device, 0);
+    }
+#else
     auto queued = SDL_GetQueuedAudioSize(device);
     // Keep 50-67 ms buffered at either render cap, with bounded catch-up.
     for (int i = 0; i < 4 && queued < sizeof(AudioBlock) * 3; ++i) {
@@ -429,6 +450,7 @@ void Audio::update(int volume, bool muted, bool quiet, bool pause, Score score) 
     }
     if (SDL_GetAudioDeviceStatus(device) == SDL_AUDIO_PAUSED)
         SDL_PauseAudioDevice(device, 0);
+#endif
 }
 void Audio::play(Sound sound, int frame) {
     if (mixer)

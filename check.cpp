@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MPL-2.0
+#include "device_mixer.hpp"
 #include "input.hpp"
 #include <SDL_opengl.h>
 #include <filesystem>
@@ -8,8 +9,44 @@ void verify(bool condition, const char *message) {
     if (!condition)
         throw std::runtime_error(message);
 }
+void checkDeviceAudio(const string& assets) {
+    // Feed the same mixer sequence to a variable-size audio device and to a
+    // block renderer. No game updates happen during each two-second interval.
+    Mixer reference(assets);
+    DeviceMixer device(assets);
+    constexpr size_t frames[] = {4360, 3840, 512, 192, 4096, 8192, 882, 240, 128};
+    int frame = 0;
+    auto segment = [&](Score score, bool paused, bool mute) {
+        device.update(75, mute, false, paused, score);
+        reference.play(Sound::Volley, frame);
+        device.play(Sound::Volley, frame);
+        vector<Uint8> expected, actual(2 * hz * sizeof(AudioBlock), 0xcd);
+        for (int i = 0; i < 2 * hz; ++i) {
+            AudioBlock block{};
+            reference.mixBlock(block, 75, mute, false, paused, score);
+            const auto* data = reinterpret_cast<const Uint8*>(block.data());
+            expected.insert(expected.end(), data, data + sizeof(block));
+            ++frame;
+        }
+        size_t pos = 0, request = 0;
+        while (pos < actual.size()) {
+            const size_t bytes = frames[request++ % std::size(frames)] * 2 * sizeof(Sint16);
+            const size_t count = min(bytes, actual.size() - pos);
+            DeviceMixer::callback(&device, actual.data() + pos, int(count));
+            pos += count;
+        }
+        verify(actual == expected, "device callback skipped, repeated or padded audio");
+    };
+    segment(Score::Menu, false, false);
+    segment(Score::Play, false, false);
+    segment(Score::Play, true, false);
+    segment(Score::Boss, false, false);
+    segment(Score::Play, false, true);
+    segment(Score::Play, false, false);
+}
 int main(int argc, char **argv) {
     verify(argc >= 2, "missing assets");
+    checkDeviceAudio(argv[1]);
     Screen screen(true, false, 1280, 720, false);
     Draw draw(argv[1], false, screen.window);
     Mixer mixer(argv[1]);

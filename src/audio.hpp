@@ -38,9 +38,15 @@ class Mixer {
     void mixBlock(AudioBlock& out, int volume, bool muted, bool quiet, bool pause, Score score = Score::Menu);
     int song() const;
 };
+class DeviceMixer;
 struct Audio {
     SDL_AudioDeviceID device = 0;
+#ifdef __ANDROID__
+    std::unique_ptr<DeviceMixer> mixer;
+    bool started = false;
+#else
     std::unique_ptr<Mixer> mixer;
+#endif
     Audio(const string& assets, bool disabled);
     ~Audio();
     void play(Sound s, int frame);

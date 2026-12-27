@@ -1,12 +1,12 @@
 # Mothfall for Android
 
-[Download the Android preview](https://github.com/LordIntellectual/mothfall/releases/tag/v1.0.2)
+[Download the Android preview](https://github.com/LordIntellectual/mothfall/releases/tag/v1.0.3)
 
 The signed APK includes the whole game and runs offline. It targets Android 8.0 or later with a 64-bit ARM or x86 Android system, OpenGL ES 3.0 and a multitouch screen. It requests no Android permissions. Tested on an Android 15 x86-64 emulator. Physical phone and tablet testing is pending.
 
 ## Install and play
 
-1. Download **Mothfall-1.0.2-android.apk** from the official release on your Android device. Open the downloaded file and select **Install**. Android may ask you to allow installs from the browser or file manager you used. See [Android's installation guide](https://support.google.com/android/answer/9457058).
+1. Download **Mothfall-1.0.3-android.apk** from the official release on your Android device. Open the downloaded file and select **Install**. Android may ask you to allow installs from the browser or file manager you used. See [Android's installation guide](https://support.google.com/android/answer/9457058).
 2. Hold the device in landscape. Tap **Launch Run**. Drag anywhere on the left half to steer, then lift to stop. Tap **Dash** with a second finger while moving. The gold ring shows when you can dash again.
 3. Tap one upgrade card when you level up. Weapons fire automatically. Tap the pause icon or use Android Back to pause. Under **Options**, tap **Move stick** to swap sides. The same menu controls sound, lighting and performance stats.
 4. A completed run saves progress in private app storage. Leaving a run early discards that run. Returning from another app pauses play while the process stays alive. Android can reclaim background apps. Install updates over the existing app to keep your campaign. Uninstalling or clearing app data removes it.
@@ -40,3 +40,9 @@ The build verifies the APK signature and alignment and writes the APK to `dist/`
 ## Test checklist
 
 Run the [desktop tests](../README.md#linux) to check movement, two simultaneous contacts, pause, card selection, replay and the left-handed layout. On Android, test a fresh install, cold launch, steering and dash with two fingers, a level-up, Android Back, switching apps, a completed run and updating over a saved campaign. Check both landscape orientations, audio and the position of controls on a wide screen.
+
+### Audio continuity
+
+The Android device callback requests as many stereo frames as the current audio route needs. The mixer works in 800-frame blocks and keeps any unused part of the last block for the next request. Rendering can stall without starving the music. Settings and effects pass to the audio thread through a settings snapshot and a bounded queue.
+
+The player test compares callback output sample for sample with uninterrupted mixing through menu, combat, pause, boss, mute and resume. On a phone, play through a level-up and switch between speakers and Bluetooth during combat. Check for gaps on both routes and after returning from the background.
