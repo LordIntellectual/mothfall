@@ -46,6 +46,8 @@ struct Game {
     Vec fighter(int wing) const;
     void supportRun();
     Vec friendPos(int i) const;
+    // A dash can still be moving on the tick its countdown reaches zero.
+    int pilotFrame() const { return vel.sq() == 0 ? idleFrame : runFrame(); }
     int runFrame() const { return pose == 0 ? int(stride) % 8 : 8 + (pose - 1) * 4 + int(stride * .5f) % 4; }
     const Enemy* boss() const;
     void stepFrame(Input in = {});

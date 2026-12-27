@@ -26,6 +26,7 @@ constexpr float pi = 3.14159265359f, tau = 2 * pi;
 constexpr int hz = 60;
 constexpr float step = 1.f / hz;
 constexpr int width = 1280, height = 720;
+constexpr int idleFrame = 16; // Eight side steps, four forward, four rear, then standing.
 
 struct Vec {
     float x = 0, y = 0;

@@ -54,17 +54,33 @@ int main(int argc, char **argv) {
     music(scoreFor(g), 1);
     music(Score::Boss, 4);
     music(scoreFor(g), 1);
+    verify(g.pilotFrame() == idleFrame, "standing at launch");
     auto start = g.pos;
     wait(3);
     verify((g.pos - start).sq() == 0 && !g.dash && g.dashCD == 0, "idle position");
+    verify(g.pilotFrame() == idleFrame, "standing while firing");
     verify(g.stats.kills || !g.shots.empty() || !g.fields.empty(), "weapons");
     g.stepFrame({{1, 0}, false});
-    verify(g.pos.x > start.x, "move");
+    verify(g.pos.x > start.x && g.pilotFrame() != idleFrame, "move");
     auto stopped = g.pos;
     c.tick();
-    verify((g.pos - stopped).sq() == 0, "release");
+    verify((g.pos - stopped).sq() == 0 && g.pilotFrame() == idleFrame, "release");
+    for (Vec direction : array<Vec, 4>{{{0, -1}, {0, 1}, {-1, 0}, {1, 0}}}) {
+        for (int tick = 0; tick < 14; ++tick)
+            g.stepFrame({direction, false});
+        verify(g.pilotFrame() != idleFrame, "resume running");
+        stopped = g.pos;
+        c.tick();
+        verify(g.pilotFrame() == idleFrame && (g.pos - stopped).sq() == 0, "stop from any direction");
+    }
     g.stepFrame({{0, 1}, true});
     verify(g.dash && g.dashCD > 0, "dash");
+    while (g.dash) {
+        c.tick();
+        verify(g.pilotFrame() != idleFrame, "complete the dash before standing");
+    }
+    c.tick();
+    verify(g.pilotFrame() == idleFrame, "standing after dash");
     wait(1);
     stopped = g.pos;
     wait(1);
@@ -134,12 +150,26 @@ int main(int argc, char **argv) {
     c.finger(SDL_FINGERDOWN, 0, {920, 505});
     c.finger(SDL_FINGERMOTION, 0, {928, 505});
     c.tick();
-    verify((g.pos - start).sq() == 0, "stick dead zone");
+    verify((g.pos - start).sq() == 0 && g.pilotFrame() == idleFrame, "stick dead zone");
     c.finger(SDL_FINGERMOTION, 0, {1040, 505});
     tap(c.ui.dashCenter());
     c.tick();
     verify(g.pos.x > start.x && g.dash && c.ui.steering, "two-finger dash");
     show("touch");
+    c.finger(SDL_FINGERUP, 0, {1040, 505});
+    while (g.dash)
+        c.tick();
+    c.tick();
+    verify(g.pilotFrame() == idleFrame, "release during dash");
+    c.finger(SDL_FINGERDOWN, 0, {960, 505});
+    c.finger(SDL_FINGERMOTION, 0, {900, 505});
+    c.tick();
+    verify(g.pilotFrame() != idleFrame, "stick starts running");
+    c.finger(SDL_FINGERUP, 0, {900, 505});
+    c.tick();
+    verify(g.pilotFrame() == idleFrame, "finger up stops running");
+    show("touch-idle");
+    c.finger(SDL_FINGERDOWN, 0, {960, 505});
     tap(pausePad.mid());
     verify(!c.ui.steering && c.ui.paused, "pause drops thumb");
     c.key(SDLK_AC_BACK);

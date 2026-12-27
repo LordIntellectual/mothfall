@@ -424,9 +424,11 @@ void View::enemy(const Enemy& m, bool shadow) {
 }
 void View::pilot(Vec p) {
     float phase = t * 4;
-    float bounce = std::sin(game.stride * pi * .5f);
-    float face = game.pose == 0 ? float(game.face) : 1.f;
-    auto frameSprite = runner(game.runFrame());
+    const int frameIndex = game.pilotFrame();
+    const bool idle = frameIndex == idleFrame;
+    float bounce = idle ? 0.f : std::sin(game.stride * pi * .5f);
+    float face = idle || game.pose == 0 ? float(game.face) : 1.f;
+    auto frameSprite = runner(frameIndex);
     Vec base = p + Vec{0, 32};
     Vec castDir = cast(base, 49);
     Vec side{face * 36, 0};
@@ -449,12 +451,13 @@ void View::pilot(Vec p) {
         d.glow(p, 92, ice.fade(.13f));
     }
     auto origin = p + Vec{0, -3 + bounce * 1.3f};
-    float w = (game.pose == 0 ? 83.f : 88.f) * face;
+    // Keep both boots planted. Only the heart light pulses at rest.
+    float w = (idle ? 100.f : game.pose == 0 ? 83.f : 88.f) * face;
     float tilt = clamp(game.vel.x / 1600.f, -.16f, .16f);
     d.glow(origin, 87, red.fade(.4f));
     auto paint = [&](Vec p0, Ink tint, float wash) {
-        if (game.runFrame() != 10) {
-            d.sprite(frameSprite, p0, w, 84, tilt, tint, wash);
+        if (frameIndex != 10) {
+            d.sprite(frameSprite, p0, w, idle ? 91.f : 84.f, tilt, tint, wash);
             return;
         }
         // This front cel repeats a leading foot. Reflect only the stride below
@@ -470,8 +473,12 @@ void View::pilot(Vec p) {
     for (Vec off : array<Vec, 4>{Vec{-1.4f, 0}, {1.4f, 0}, {0, -1.4f}, {0, 1.4f}})
         paint(origin + off, Ink(0xffddaf, .92f), 1);
     paint(origin, {}, game.hurt > 0 ? .34f * (game.hurt / 24.f) : 0.f);
+    if (idle && !ui.reduced)
+        d.glow(origin + Vec{face * 3, -15}, 12, red.fade(.35f + .18f * std::sin(phase)));
     if (game.recoil > 3) {
-        Vec gun = origin + (game.pose == 0 ? Vec{face * 32, -5} : Vec{game.pose == 1 ? 23.f : -23.f, -5});
+        Vec gun = origin + (idle ? Vec{face * 24, -8}
+                           : game.pose == 0 ? Vec{face * 32, -5}
+                                            : Vec{game.pose == 1 ? 23.f : -23.f, -5});
         d.glow(gun, 44, Ink(0xff7823, .87f));
         d.sprite(blastSprite(0), gun, 42, 42, phase, Ink(0xffe294, .92f), 0, .4f);
     }
@@ -804,8 +811,9 @@ void View::collapse(Vec p, int age) {
     float spread = 1 - fade * fade;
     Ink c = game.stats.crowned ? gold : Ink(0xff394a);
     if (age < 15) {
-        d.sprite(runner(game.runFrame()), p, (game.pose == 0 ? game.face : 1) * 85, 86, 0,
-                 white.fade(1 - blast), .93f, .7f);
+        const bool idle = game.pilotFrame() == idleFrame;
+        const float w = idle ? game.face * 100.f : (game.pose == 0 ? game.face : 1) * 85.f;
+        d.sprite(runner(game.pilotFrame()), p, w, idle ? 91.f : 86.f, 0, white.fade(1 - blast), .93f, .7f);
     }
     d.glow(p, 311, c.fade(.58f * fade));
     d.ring(p, 364 * spread, 1 + 8 * fade, c.fade(.76f * fade), 1, 0, .75f, .66f);

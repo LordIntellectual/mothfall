@@ -33,8 +33,16 @@ Sprite tiled(int tex, int cell, int columns, int rows) {
 }
 } // namespace
 Sprite runner(int i) {
-    if (i >= 8)
-        return tiled(Turns, (i - 8) % 8, 4, 2);
+    // The original 4x2 sheet occupies the first 1774 pixels. Packing the
+    // standing pose beside it keeps the renderer within 16 texture units.
+    if (i == idleFrame)
+        return crop(Turns, {1774, 0, 444, 444}, 2218, 887);
+    if (i >= 8) {
+        auto frame = tiled(Turns, (i - 8) % 8, 4, 2);
+        frame.uv.x *= 1774.f / 2218;
+        frame.uv.w *= 1774.f / 2218;
+        return frame;
+    }
     // Root positions keep the torso stable while the silhouette stretches.
     constexpr float x[] = {3, 450, 902, 1341, 12, 462, 920, 1344};
     constexpr float y[] = {1, 4, 2, 3, 445, 448, 441, 444};
@@ -452,6 +460,8 @@ struct Draw::Impl {
                 fail("Missing sprite " + string(path[i]) + "  " + img.message);
             if (img.width > 8192 || img.height > 8192)
                 fail("Sprite exceeds the texture limit");
+            if (i == Turns && (img.width != 2218 || img.height != 887))
+                fail("Use the updated Nightfire sprite sheet from Mothfall 1.0.2");
             img.format = PNG_FORMAT_RGBA;
             vector<unsigned char> rgba(PNG_IMAGE_SIZE(img));
             if (!png_image_finish_read(&img, nullptr, rgba.data(), 0, nullptr))
