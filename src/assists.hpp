@@ -4,7 +4,7 @@
 
 namespace mf {
 // Stable save bits. Roster ordering can change independently of an existing save.
-enum class Partner { BananaJuju };
+enum class Partner { BananaJuju, Powdur };
 struct AssistSpec {
     Partner id;
     u32 bit;
@@ -19,7 +19,13 @@ inline constexpr array assistRoster{
                "Both attacks wipe out moths and projectiles.",
                "Every four seconds, the Blossom launches a bunch of bananas. "
                "It bounces three times, then bursts into eight exploding bananas.",
-               30 * hz, 0xffdc36}
+               30 * hz, 0xffdc36},
+    AssistSpec{Partner::Powdur, 2u, "Powdur", "Yeah, and?", "#1 Black Vtuber Award",
+               "Powdur skips through the swarm. Her mere presence makes weak-minded moths' heads explode "
+               "into eight lilac shards. Bosses take rapid damage inside her aura.",
+               "Every four seconds, Nightfire fires sixteen purple shards. Each shard kill releases eight "
+               "more, setting off a chain reaction.",
+               30 * hz, 0xe1c8ff}
 };
 constexpr int assistCount = int(assistRoster.size());
 enum class RescuePhase { Idle, Captive, Banner, Active, Extract };
@@ -40,6 +46,19 @@ struct BananaBurst {
         return banana(i, sat(float(age - bounceTicks) / scatterTicks));
     }
 };
+constexpr float auraRadius = 152.f;
+constexpr int auraInterval = 8, awardInterval = 4 * hz, skipTicks = 32;
+struct Shard {
+    Vec p, velocity;
+    int life;
+    bool purple;
+};
+struct PowdurState {
+    Vec feet{}, goal{}, velocity{};
+    int face = 1, cooldown = 0;
+    vector<Shard> shards;
+    vector<Vec> bursts;
+};
 struct Assist {
     RescuePhase phase = RescuePhase::Idle;
     int index = 0, age = 0, remaining = 0, offered = 0, budget = 0, rollWave = 0, lastKills = 0, signalAt = 0;
@@ -49,6 +68,7 @@ struct Assist {
     Vec captive{}, juju{}, launch{}, landing{}, boxer{}, rear{}, fist{};
     // A repeat rescue can overlap the previous reward's firing cycle.
     BananaBurst fruit, slamFruit;
+    PowdurState powdur;
     const AssistSpec& spec() const { return assistRoster[index]; }
     int jump() const { return age % leapPeriod; }
     int punch() const { return age % punchPeriod; }

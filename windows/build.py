@@ -30,6 +30,8 @@ assets/art/key-art.png
 assets/art/nightfire-turn.png
 assets/art/nightfire.png
 assets/art/portraits.png
+assets/art/powdur-banner.png
+assets/art/powdur-team.png
 assets/art/sectors.png
 assets/art/swarm.png
 assets/fonts/Inter-BlackItalic.ttf

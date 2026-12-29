@@ -1,5 +1,22 @@
 # Mothfall Player Edition changelog
 
+## Unreleased · 1.2.0
+
+### Heat Seeker rescues
+
+- Each rescue still restores up to 5 HP, including the fifth rescue. The notification now shows the actual amount recovered. A rescue at full health still counts toward air support.
+- Every fifth rescue calls the usual airstrike. On impact the jets also drop one standard health pickup on the side they are flying toward, even if there are no moths left. Collect it for up to 16 HP. Normal pickup attraction, expiry and the health cap still apply.
+- The supply drop is separate from random enemy loot. The strike still clears visible moths and enemy bullets and hits vulnerable bosses for 15% of their maximum health.
+
+### Powdur joins Assists
+
+- Follow the gold arrow and touch Powdur to free her. Her white and lilac introduction reads **“Yeah, and?”**. The two or three rescue opportunities per full run now offer both Powdur and Banana Juju before a repeat.
+- Powdur skips through nearby swarms for 30 seconds. The blue circle marks the edge of her friendly aura. Her mere presence makes weak-minded moths’ heads explode into eight lilac shards. Enemy shots can still hurt you.
+- Bosses touching the aura lose 0.35% of their maximum health every eight gameplay frames. The Last Light remains immune.
+- Powdur departs in a shower of crystals and leaves the **#1 Black Vtuber Award**. Nightfire fires sixteen purple shards in a full circle on receipt and every four seconds thereafter. Each shard kill releases eight more lilac shards, which can continue the chain.
+- The trophy lasts for the run and can fire alongside Banana Blossom. Neither item uses a weapon slot or appears in upgrade drafts. Repeated rescues do not stack duplicate items.
+- Open **Assists** and use the arrows to switch guests. **Try assist** lets you practise either rescue and try the reward without changing your save. Previous Banana Juju discoveries carry over.
+
 ## 1.1.0 · Banana Juju and the Assist update
 ### Assists
 

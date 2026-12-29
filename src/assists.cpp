@@ -98,6 +98,84 @@ void blossom(Game& g) {
         }
     }
 }
+void volley(PowdurState& p, Vec origin, int count, float angle, bool purple) {
+    for (int i = 0; i < count; ++i)
+        p.shards.push_back({origin, polar(angle + tau * i / count, 520), purple ? 78 : 42, purple});
+}
+void shatter(Game& g, Enemy& m) {
+    m.assisted = true;
+    g.assist.powdur.bursts.push_back(m.p);
+    g.effect(Effect::Blast, m.p, {}, 14, 36, 0xdaa2ff);
+    g.effect(Effect::Ring, m.p, {}, 16, 40, friendlyBlue);
+}
+void crystals(Game& g) {
+    auto& a = g.assist;
+    auto& p = a.powdur;
+    for (auto& s : p.shards) {
+        Vec from = s.p;
+        s.p += s.velocity * step;
+        Enemy* target = nullptr;
+        // Sweep the segment so a shard can never skip a small target.
+        g.nearby(s.p, 90, [&](Enemy& m) {
+            if (m.kind == ender || segdist2(m.p, from, s.p) > sqr(m.rad() + 5))
+                return;
+            if (!target || (m.p - from).sq() < (target->p - from).sq())
+                target = &m;
+        });
+        if (target) {
+            g.hurtMob(*target, target->boss() ? 24 : 96);
+            if (!target->live())
+                shatter(g, *target);
+            s.life = 0;
+        } else
+            --s.life;
+    }
+    std::erase_if(p.shards, [](const Shard& s) { return s.life <= 0; });
+    if ((a.gifts & assistRoster[1].bit) && --p.cooldown <= 0) {
+        p.cooldown = awardInterval;
+        volley(p, g.pos, 16, a.rng.range(0, tau), true);
+        g.sfx(Sound::Beam);
+    }
+}
+void skip(Game& g) {
+    auto& a = g.assist;
+    auto& p = a.powdur;
+    // Commit to a route for two strides. Steer through crowds, never snap to the pilot.
+    if (a.age % (2 * skipTicks) == 0) {
+        float best = -1e9f;
+        float phase = a.rng.range(0, tau);
+        for (int i = 0; i < 16; ++i) {
+            Vec end = g.pos + g.vel.limit(180) * .4f + polar(phase + i * tau / 16, i % 2 ? 228 : 162);
+            float score = -std::abs((end - p.feet).len() - 260.f) * .025f;
+            for (auto& m : g.mobs) {
+                if (m.live() && m.kind != ender && segdist2(m.p, p.feet, end) < sqr(auraRadius + m.rad()))
+                    score += m.boss() ? 10 : 1;
+            }
+            if (score > best) {
+                p.goal = end;
+                best = score;
+            }
+        }
+    }
+    float stride = a.age * (2 * tau / skipTicks);
+    float speed = clamp((p.goal - p.feet).len() * 2.f, 150.f, 335.f);
+    Vec direction = (p.goal - p.feet).unit();
+    p.velocity = mix(p.velocity, direction * speed, .12f);
+    if (std::abs(p.velocity.x) > 30)
+        p.face = p.velocity.x < 0 ? -1 : 1;
+    p.feet += p.velocity * (step * (1 - .27f * std::cos(stride)));
+    for (auto& m : g.mobs) {
+        if (!m.live() || m.kind == ender || (m.p - p.feet).sq() > sqr(auraRadius + m.rad()))
+            continue;
+        if (m.boss()) {
+            if (a.age % auraInterval == 0)
+                g.hurtMob(m, m.total * .0035f);
+        } else {
+            m.hp = 0;
+            shatter(g, m);
+        }
+    }
+}
 void duo(Game& g) {
     auto& a = g.assist;
     int j = a.jump(), p = a.punch();
@@ -158,13 +236,19 @@ void Game::assistBannerTick() {
     if (++assist.age < cutInTicks)
         return;
     assist.change(Phase::Active);
-    assist.juju = assist.captive + Vec{-34, 0};
-    assist.boxer = assist.captive + Vec{34, 0};
+    if (assist.spec().id == Partner::Powdur) {
+        assist.powdur.feet = assist.captive;
+        assist.powdur.velocity = {};
+    } else {
+        assist.juju = assist.captive + Vec{-34, 0};
+        assist.boxer = assist.captive + Vec{34, 0};
+    }
     assist.remaining = assist.spec().duration;
-    effect(Effect::Warp, assist.captive, {}, 26, 100, yellow);
+    effect(Effect::Warp, assist.captive, {}, 26, 100, assist.spec().color);
 }
 void Game::assistCombat() {
     auto& a = assist;
+    crystals(*this);
     if (a.slamFruit.age >= bounceTicks)
         scatter(*this, a.slamFruit);
     if (a.gifts & assistRoster[0].bit)
@@ -177,6 +261,9 @@ void Game::assistCombat() {
             case Partner::BananaJuju:
                 duo(*this);
                 break;
+            case Partner::Powdur:
+                skip(*this);
+                break;
         }
         ++a.age;
         if (--a.remaining == 0) {
@@ -187,8 +274,16 @@ void Game::assistCombat() {
         a.change(Phase::Idle);
         bool first = !(a.gifts & a.spec().bit);
         a.gifts |= a.spec().bit;
-        toast(string(a.spec().gift) + (first ? "  /  Acquired" : "  /  Already equipped"), yellow);
+        toast(string(a.spec().gift) + (first ? "  /  Acquired" : "  /  Already equipped"), a.spec().color);
         sfx(Sound::Reward);
+    }
+    // Stage the next generation after collision checks so a chain never recurses in one frame.
+    auto& p = a.powdur;
+    if (!p.bursts.empty()) {
+        for (Vec origin : p.bursts)
+            volley(p, origin, 8, a.rng.range(0, tau), false);
+        p.bursts.clear();
+        sfx(Sound::Arc);
     }
 }
 void Game::assistEncounter() {

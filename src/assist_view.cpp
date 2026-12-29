@@ -17,12 +17,20 @@ constexpr Sprite guard = team(18, 244, 175, 231), wind = team(221, 269, 215, 207
 constexpr Sprite bound = loot(2, 3, 432, 353), flower = loot(436, 3, 220, 175);
 constexpr Sprite bunch = loot(424, 180, 172, 166), banana = loot(598, 194, 122, 150);
 
+constexpr Sprite powdurFrame(int i) {
+    return {PowdurTeam, {(i % 3) / 3.f, (i / 3) / 2.f, 1.f / 3, .5f}};
+}
+constexpr Sprite trophy = powdurFrame(5);
+constexpr Ink lilac = 0xe1c8ff;
+Sprite portrait(const AssistSpec& spec) {
+    return {spec.id == Partner::Powdur ? PowdurBanner : JujuBanner};
+}
 void banner(Draw& d, const AssistSpec& spec, float x, float y, float slide) {
     Ink c(spec.color);
     d.block(x - 24, y - 10, 1330, 320, ink);
     d.block(x - 24, y - 5, 1330, 310, c);
-    d.gradient(x + 600, y, 700, 300, c, 0xffab16, true);
-    d.sprite({JujuBanner}, {x + 360, y + 150}, 720, 300);
+    d.gradient(x + 600, y, 700, 300, c, spec.id == Partner::Powdur ? white : Ink(0xffab16), true);
+    d.sprite(portrait(spec), {x + 360, y + 150}, 720, 300);
     d.quad({x + 719, y}, {x + 793, y}, {x + 726, y + 300}, {x + 637, y + 300}, c);
     for (int i = 0; i < 4; ++i) {
         float xx = x + 654 + i * 12;
@@ -59,28 +67,30 @@ void vine(Draw& d, Vec grip, float bend) {
 
 void View::assistMenu() {
     auto& spec = assistRoster[ui.partner];
+    bool solo = spec.id == Partner::Powdur;
+    Ink theme(spec.color);
     bool unlocked = (game.profile.assists & spec.bit) != 0;
     d.block(0, 0, width, height, Ink(0x04091c, .88f));
     d.text("ASSISTS", 66, 98, 55, white, Heavy, Left, 2);
-    d.cut(340, 77, 305, 39, 6, unlocked ? aqua : sun, 8);
+    d.cut(340, 77, 305, 39, 6, unlocked ? aqua : theme, 8);
     d.text(unlocked ? "RESCUED" : "AWAITING RESCUE", 491, 96, 19, ink, Mono, Center, 2);
     d.text(fmt("%02d  /  %02d", ui.partner + 1, assistCount), 1035, 101, 23, white, Mono, Center, 2);
     if (assistCount > 1) {
-        d.text("<", assistPrev.mid().x, 103, 42, sun, Heavy, Center);
-        d.text(">", assistNext.mid().x, 103, 42, sun, Heavy, Center);
+        d.text("<", assistPrev.mid().x, 103, 42, theme, Heavy, Center);
+        d.text(">", assistNext.mid().x, 103, 42, theme, Heavy, Center);
     }
     d.block(67, 168, 1146, 392, Ink(0x101d34, .93f));
-    d.block(67, 168, 1146, 4, sun);
-    d.sprite({JujuBanner}, {379, 302}, 624, 260);
+    d.block(67, 168, 1146, 4, theme);
+    d.sprite(portrait(spec), {379, 302}, 624, 260);
     d.text(spec.name, 91, 476, 49, white, Heavy);
-    d.text(spec.subtitle, 92, 525, 25, sun);
-    d.text(fmt("TEAM ATTACK   /   %ds", spec.duration / hz), 727, 198, 20, sun, Mono, Left, 2);
+    d.text(spec.subtitle, 92, 525, 25, theme);
+    d.text(fmt(solo ? "SHATTER AURA   /   %ds" : "TEAM ATTACK   /   %ds", spec.duration / hz), 727, 198, 20, theme, Mono, Left, 2);
     d.wrapped(spec.moves, 727, 231, 19, 24, 457, white);
     d.ring({738, 338}, 9, 3, sea);
     d.text("Blue marks friendly attacks", 760, 338, 17, sea);
     d.block(727, 361, 450, 2, muted.fade(.4f));
-    d.sprite(flower, {759, 403}, 62, 49);
-    d.text(spec.gift, 810, 400, 30, white, Heavy);
+    d.sprite(solo ? trophy : flower, {759, 401}, solo ? 73 : 62, solo ? 73 : 49);
+    d.text(spec.gift, 810, 400, 30, white, Heavy, Left, 0, 374);
     d.wrapped(spec.perk, 727, 444, 18.5f, 23, 457, white);
     d.text("RUN ITEM   /   NO BAY REQUIRED", 727, 540, 15, aqua, Mono, Left, 1.35f);
     auto button = [&](Box b, const char* label, Ink bg, Ink fg) {
@@ -88,9 +98,9 @@ void View::assistMenu() {
         d.text(label, b.mid().x, b.mid().y, 22, fg, Heavy, Center, 1.5f);
     };
     button(assistBack, "BACK", 0x213353, white);
-    button(assistTry, "TRY ASSIST", sun, ink);
+    button(assistTry, "TRY ASSIST", theme, ink);
     d.text(unlocked ? "Rescued. Watch for their next signal."
-                    : "Touch the pair during a run to unlock this entry.",
+                    : "Rescue this assist during a run to unlock the entry.",
            300, 630, 19, white);
     d.text("Practice leaves your save untouched.", 300, 660, 18, aqua);
 }
@@ -117,6 +127,20 @@ void View::assistGround() {
     }
     if (a.phase != Phase::Active || !a.age)
         return;
+    if (a.spec().id == Partner::Powdur) {
+        Vec q = at(a.powdur.feet);
+        d.disk(q, auraRadius, Ink(0x8060fc, .16f));
+        d.ring(q, auraRadius, 4, sea);
+        d.ring(q, auraRadius - 5, 1.5f, white.fade(.86f));
+        float pulse = float((a.age - 1) % auraInterval) / auraInterval;
+        d.ring(q, auraRadius - 18 + 14 * pulse, 2, lilac.fade(.65f * (1 - pulse)));
+        for (int k = 0; k < 8; ++k) {
+            Vec point = q + polar(t * .82f + k * tau / 8, auraRadius - 5);
+            d.glow(point, 24, lilac.fade(.64f));
+            d.diamond(point, k % 2 ? 5 : 8, white, 1.42f);
+        }
+        return;
+    }
     int j = (a.age - 1) % leapPeriod, p = (a.age - 1) % punchPeriod;
     if (j <= jumpTicks) {
         Vec q = at(a.landing);
@@ -147,7 +171,29 @@ void View::assistGround() {
 void View::assistSprites() {
     const Assist& a = game.assist;
     if (a.phase == Phase::Captive || a.phase == Phase::Banner) {
-        d.sprite(bound, at(a.captive) - Vec{0, 27}, 106, 87);
+        if (a.spec().id == Partner::Powdur)
+            d.sprite(powdurFrame(4), at(a.captive) - Vec{0, 34}, 101, 101);
+        else
+            d.sprite(bound, at(a.captive) - Vec{0, 27}, 106, 87);
+    } else if ((a.phase == Phase::Active || a.phase == Phase::Extract) && a.spec().id == Partner::Powdur) {
+        const auto& p = a.powdur;
+        Vec feet = at(p.feet);
+        bool departing = a.phase == Phase::Extract;
+        float u = departing ? float(a.age) / vineTicks : 0;
+        float stride = float(a.age % skipTicks) / skipTicks;
+        float hop = departing ? 0 : sqr(std::sin(stride * tau)) * 12;
+        float scale = 1 - smooth(u);
+        d.disk(feet, 23 * scale, ink.fade(.64f), .34f);
+        if (departing) {
+            d.glow(feet - Vec{0, 48}, 126 * scale, lilac);
+            for (int k = 0; k < 12; ++k) {
+                Vec point = feet + polar(k * tau / 12 + 5 * u, 70 * scale) - Vec{0, 210 * u};
+                d.diamond(point, 9 * scale, k % 2 ? white : lilac, 2);
+            }
+        }
+        Vec pivot = feet - Vec{0, 40 + hop + 250 * u * u};
+        d.sprite(powdurFrame(departing ? 1 : int(4 * stride)), pivot, 86 * scale * p.face, 86 * scale,
+                 .045f * std::sin(stride * tau), {}, smooth(u));
     } else if (a.phase == Phase::Active || a.phase == Phase::Extract) {
         int j = max(0, a.age - 1) % leapPeriod, p = max(0, a.age - 1) % punchPeriod;
         Vec q = at(a.juju), b = at(a.boxer);
@@ -187,6 +233,19 @@ void View::assistSprites() {
                 d.sprite(guard, b - Vec{0, 39}, 65 * f, 86);
         }
     }
+    for (const auto& shard : a.powdur.shards) {
+        Vec q = at(shard.p);
+        if (!inView(q, 32))
+            continue;
+        Vec dir = shard.velocity / 520.f;
+        Vec tip = q + dir * 11, tail = q - dir * 14, edge = dir.perp() * 5;
+        Ink core = shard.purple ? Ink(0xad55ff) : Ink(0xedbcff);
+        d.line(tail - dir * 15, tip, 3, sea.fade(.5f));
+        d.quad(q + dir * 14, q + edge * 1.27f, tail - dir * 3, q - edge * 1.27f, sea);
+        d.tri(tip, q + edge, tail, core);
+        d.tri(tip, tail, q - edge, 0x7632ed);
+        d.line(q - dir * 5, tip, 1.6f, white);
+    }
     const auto& fruit = a.fruit;
     if (fruit.age >= 0 && fruit.age < bounceTicks) {
         float u = fruit.age * 3.f / bounceTicks;
@@ -213,18 +272,23 @@ void View::assistOverlay() {
         d.ring({354, 673}, 22, 2, sun, 1 - a.fruit.cooldown / (4.f * hz));
         d.sprite(flower, {354, 673}, 37, 30);
     }
+    if (a.gifts & assistRoster[1].bit) {
+        Vec hub = {a.gifts & assistRoster[0].bit ? 403.f : 354.f, 673};
+        d.disk(hub, 22, ink);
+        d.ring(hub, 22, 2, lilac, 1 - float(a.powdur.cooldown) / awardInterval);
+        d.sprite(trophy, hub, 43, 43);
+    }
     if (a.practice) {
         d.cut(425, 632, 430, 48, 8, ink.fade(.9f));
-        d.text(a.phase == Phase::Captive ? "PRACTICE    /    Touch the pair"
-               : a.gifts                 ? "PRACTICE    /    Banana Blossom"
-                                         : "PRACTICE    /    No damage",
-               640, 656, 18, white, Bold, Center, 1);
+        const char* instruction = a.spec().id == Partner::Powdur ? "Touch Powdur" : "Touch the pair";
+        const char* status = a.phase == Phase::Captive ? instruction : a.gifts ? a.spec().gift : "No damage";
+        d.text(fmt("PRACTICE    /    %s", status), 640, 656, 18, white, Bold, Center, 1, 405);
     }
     if (a.phase == Phase::Active) {
         d.cut(768, 23, 161, 47, 6, ink.fade(.88f));
-        d.text(a.spec().name, 778, 42, 17, sun, Heavy, Left, 0, 100);
+        d.text(a.spec().name, 778, 42, 17, a.spec().color, Heavy, Left, 0, 100);
         d.text(fmt("%02d", (a.remaining + hz - 1) / hz), 916, 42, 20, white, Mono, Right);
-        d.block(778, 57, 139.f * a.remaining / a.spec().duration, 4, sun);
+        d.block(778, 57, 139.f * a.remaining / a.spec().duration, 4, a.spec().color);
     }
     if (a.phase == Phase::Captive) {
         Vec target = at(a.captive), q = target - Vec{0, 112};

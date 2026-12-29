@@ -395,7 +395,9 @@ void Game::moveLoot() {
             } else {
                 ++stats.saved;
                 allyCount = min(3, allyCount + 1);
+                int before = hp;
                 heal(5);
+                string repair = hp > before ? fmt("  +%d HP", hp - before) : "";
                 gainXP(7);
                 sfx(Sound::Rescue);
                 effect(Effect::Ring, pos, {}, 30, 88, 0xffb11e);
@@ -404,9 +406,9 @@ void Game::moveLoot() {
                     flight = 0;
                     flightOrigin = pos + framing;
                     flightDir = Vec{stats.saved % 10 == 0 ? -1.f : 1.f, -.34f}.unit();
-                    toast("Heat Seekers  /  Air support inbound!", 0xffcb55);
+                    toast("Air support inbound!" + repair, 0xffcb55);
                 } else
-                    toast(fmt("Heat Seeker rescued!    %d/5", stats.saved % 5), 0xffcb55);
+                    toast(fmt("Heat Seeker rescued!    %d/5", stats.saved % 5) + repair, 0xffcb55);
             }
         }
     }

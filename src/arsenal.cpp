@@ -233,6 +233,10 @@ void Game::supportRun() {
     }
     if (flight != strikeTick)
         return;
+    // One supply drop per flight, beyond passive pickup range even at full mastery.
+    Vec supply = pos + Vec{flightDir.x < 0 ? -288.f : 288.f, 0};
+    loot.push_back({Item::Med, supply, {}, 1, 0, false});
+    effect(Effect::Ring, supply, {}, 42, 56, 0x6ffbad);
     for (auto& m : mobs) {
         if (!m.live() || m.kind == ender)
             continue;

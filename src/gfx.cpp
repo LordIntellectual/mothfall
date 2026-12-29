@@ -440,7 +440,7 @@ struct Draw::Impl {
                               "heat-seekers",   "arsenal",   "deck",  "burst",
                               "deck-props",     "portraits", "city",  nullptr,
                               "nightfire-turn", "sectors",   "crown", "interceptor",
-                              "juju-banner", "juju-team", "juju-loot"};
+                              "juju-banner", "juju-team", "juju-loot", "powdur-banner", "powdur-team"};
         static_assert(std::size(path) == ArtCount);
         static_assert(samplerCount <= 16, "OpenGL 3.3 guarantees 16 fragment texture units");
         glGenTextures(ArtCount, textures.data());

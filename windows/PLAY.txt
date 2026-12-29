@@ -25,10 +25,12 @@ Enter or T at results           Play again or return to the title
 
 Weapons fire on their own. Collect blue crystals to level up. Take
 your time picking a weapon. The action waits until you confirm.
-Every fifth Heat Seeker rescue clears visible moths and enemy bullets and hits
+Each Heat Seeker restores up to 5 HP. Every fifth rescue calls an airstrike.
+It drops one health pickup, clears visible moths and enemy bullets and hits
 each vulnerable boss for 15% of its maximum health.
-Follow the gold arrow to rescue guest allies. Touch the pair for 30
-seconds of support. Keep their Banana Blossom until the run ends.
+Follow the gold arrow and touch the captive to gain 30 seconds of help.
+Banana Juju and Hubby leave a Banana Blossom. Powdur leaves a trophy that
+fires sixteen shards every four seconds. Both rewards last for the run.
 Choose Assists on the title screen for a practice rescue. Real rescues
 unlock the entry immediately. Practice does not affect your save.
 Bank 20, 100 and 250 Cinders for up to three rerolls per run.
@@ -57,5 +59,5 @@ Font licenses are in assets\fonts.
 
 SOURCE AND ASSETS
 Source code under the Mozilla Public License 2.0
-https://github.com/LordIntellectual/mothfall/tree/v1.1.0
+https://github.com/LordIntellectual/mothfall/tree/v1.2.0
 See LICENSE, NOTICE and ASSET-LICENSE.txt for terms and credits.

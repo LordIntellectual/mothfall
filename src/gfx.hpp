@@ -41,6 +41,7 @@ enum Texture : int {
     Crown,
     Interceptor,
     JujuBanner, JujuTeam, JujuLoot,
+    PowdurBanner, PowdurTeam,
     ArtCount
 };
 // The last hardware sampler is shared by infrequently used atlases.

@@ -90,7 +90,108 @@ void checkDuoMovement() {
         tick();
     verify((a.boxer - rest).sq() == 0 && nearby(a.fist), "next windup retargets in place");
 }
+void checkRescueSupplies() {
+    Game g(71);
+    g.begin();
+    g.mobs.clear();
+    g.hp = 50;
+    for (int i = 1; i <= 5; ++i) {
+        g.loot.push_back({Item::Friend, g.pos, {}, 1, 0, false});
+        g.moveLoot();
+        verify(g.hp == 50 + 5 * i && g.stats.saved == i && g.loot.empty(), "five HP per Heat Seeker");
+        verify((g.flight == 0) == (i == 5), "one strike per five rescues");
+    }
+    for (int i = 0; i < 110; ++i) {
+        g.supportRun();
+        g.moveLoot();
+    }
+    verify(g.loot.size() == 1 && g.loot.front().type == Item::Med && g.hp == 75, "one regular med drop");
+    g.pos = g.loot.front().p;
+    g.moveLoot();
+    verify(g.hp == 91 && g.loot.empty(), "normal pickup heal");
+    g.hp = g.maxHp - 1;
+    g.loot.push_back({Item::Friend, g.pos, {}, 1, 0, false});
+    g.moveLoot();
+    verify(g.hp == g.maxHp, "no overhealing");
+}
+void checkPowdur() {
+    Game g(39);
+    g.profile.assists = 1;
+    g.begin(Salvo);
+    g.mobs.clear();
+    auto& a = g.assist;
+    auto& p = a.powdur;
+    a.index = 1;
+    a.change(RescuePhase::Captive);
+    a.captive = g.pos;
+    g.assistEncounter();
+    verify(g.profile.assists == 3 && a.phase == RescuePhase::Banner, "both discoveries retained");
+    for (int i = 0; i < cutInTicks; ++i)
+        g.stepFrame();
+    auto step = [&] {
+        ++g.tick;
+        g.indexMobs();
+        g.assistCombat();
+    };
+    g.spawn(0, g.pos);
+    g.spawn(7, g.pos + Vec{auraRadius - 1, 0});
+    g.spawn(2, g.pos + Vec{260, 0});
+    step();
+    verify(!g.mobs[0].live() && !g.mobs[1].live() && g.mobs[2].live() && p.shards.size() == 16,
+           "aura clears contacts and emits eight shards per defeat");
+    g.processFallen();
+    verify(g.stats.kills == 2 && g.darts.empty(), "aura kill credit and burner suppression");
+    p.shards.clear();
+    g.mobs.clear();
+    g.spawn(swarmKinds, g.pos);
+    g.spawn(ender, g.pos);
+    for (int i = 0; i < auraInterval * 2; ++i)
+        step();
+    verify(std::abs(g.mobs[0].hp / g.mobs[0].total - .993f) < .0001f &&
+           g.mobs[1].hp == g.mobs[1].total, "rapid aura ticks and Last Light immunity");
+    g.mobs.clear();
+    float travel = 0;
+    for (int i = 0; i < 30 * hz - 1 - 2 * auraInterval; ++i) {
+        Vec last = p.feet;
+        step();
+        float distance = (last - p.feet).len();
+        verify(distance < 8, "Powdur crossed the arena discontinuously");
+        travel += distance;
+    }
+    verify(a.phase == RescuePhase::Extract && travel > 3000 && !a.gifts, "skip for thirty seconds");
+    a.gifts = 1;
+    for (int i = 0; i < vineTicks; ++i)
+        step();
+    step();
+    verify(a.gifts == 3 && p.shards.size() == 16 && a.fruit.age >= 0 && g.slotCount == 1,
+           "both awards fire independently of weapon slots");
+    for (int i = 0; i < 16; ++i) {
+        auto& s = p.shards[i];
+        verify(s.purple && (s.p - g.pos).sq() == 0 &&
+               (s.velocity - polar(p.shards[0].velocity.angle() + i * tau / 16, 520)).len() < .01f,
+               "sixteen equally spaced trophy directions");
+    }
+    g.spawn(0, g.pos + p.shards[0].velocity.unit() * 94.f);
+    for (int i = 0; i < 12; ++i)
+        step();
+    verify(!g.mobs[0].live() && p.shards.size() == 23 && !p.shards.back().purple, "trophy chain");
+    g.spawn(0, p.shards.back().p + p.shards.back().velocity.unit() * 30.f);
+    step();
+    step();
+    verify(!g.mobs.back().live() && p.shards.size() == 30, "second generation shatter");
+    g.mobs.clear();
+    for (int i = 14; i < awardInterval - 1; ++i)
+        step();
+    verify(p.shards.empty(), "no early volley");
+    step();
+    verify(p.shards.size() == 16 && g.hp == g.maxHp, "repeat at four seconds, no friendly damage");
+    g.page = Page::Results;
+    g.begin();
+    verify(g.profile.assists == 3 && !a.gifts && p.shards.empty(), "no award carryover");
+}
 void checkAssists() {
+    checkRescueSupplies();
+    checkPowdur();
     checkDuoMovement();
     checkAttackMarkers();
     using Phase = RescuePhase;
@@ -245,7 +346,7 @@ void checkStrike() {
     verify(g.mobs.front().live(), "premature strike");
     g.supportRun();
     g.processFallen();
-    verify(g.stats.kills == swarmKinds && g.loot.size() == swarmKinds && g.darts.empty(),
+    verify(g.stats.kills == swarmKinds && g.loot.size() == swarmKinds + 1 && g.darts.empty(),
            "strike scoring, drops or projectile clear");
     for (int i = strikeTick; i < sortieTicks; ++i)
         g.supportRun();
@@ -508,7 +609,14 @@ int main(int argc, char **argv) {
     };
     tap(titleButtons[3].mid());
     verify(g.page == Page::Assists, "touch assist roster");
+    tap(assistNext.mid());
+    verify(c.ui.partner == 1, "touch next assist");
+    tap(assistPrev.mid());
+    verify(c.ui.partner == 0, "touch previous assist");
+    c.key(SDLK_RIGHT);
+    verify(c.ui.partner == 1, "keyboard assist selection");
     tap(assistTry.mid());
+    verify(g.assist.spec().id == Partner::Powdur, "practice selected guest");
     verify(g.page == Page::Combat && g.assist.practice, "touch practice");
     const auto before = g.profile;
     g.pos = g.assist.captive;
