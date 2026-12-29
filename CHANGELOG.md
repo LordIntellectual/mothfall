@@ -8,7 +8,7 @@
 - **Banana Juju** leaps into blue landing circles. Her Monkey Slam clears moths and hostile shots and removes 8% of each vulnerable boss’s maximum health on contact. Hubby winds up for one second before lunging forward with a sweeping haymaker. Each punch can hit a boss once.
 - Each Monkey Slam also launches a ring of eight exploding bananas. The ring can fire alongside a Banana Blossom from an earlier rescue.
 - Juju and Hubby pick nearby groups of moths at the start of each attack. The blue markers stay fixed even when you move. Both allies hold their ground between attacks, so stay close to make the most of their coverage.
-- Rescues have a new sound timed to the banner entrance. The music dips briefly, and Juju has distinct takeoff and landing sounds.
+- The rescue sound now hits on contact, about 367 ms earlier, with the sweep trailing behind it. The music dips briefly, and Juju has distinct takeoff and landing sounds.
 - Both allies leave together on a green vine. Their **Banana Blossom** launches a bunch every four seconds. It bounces three times, explodes and sends eight bananas out in a ring. Both blasts clear ordinary moths and hostile bullets. Bosses take flat damage. Ground hazards remain dangerous.
 - The Blossom lasts until the run ends. It uses no weapon bay and never appears in upgrade drafts. Rescuing the duo again brings them back without stacking a second Blossom.
 - **Assists** on the title screen records who you’ve rescued across runs. Choose **Try assist** to practise the rescue, see both attacks and test the reward without changing your progress. The rehearsal ends automatically.

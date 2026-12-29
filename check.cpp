@@ -33,6 +33,12 @@ void checkDuoMovement() {
     auto heard = [&](Sound s) { return std::count(g.cues.begin(), g.cues.end(), s) == 1; };
     g.assistEncounter();
     verify(heard(Sound::AssistBanner) && !heard(Sound::Rescue), "distinct banner cue");
+    for (int take : {0, 1}) {
+        auto wave = synth(Sound::AssistBanner, take);
+        auto hit = std::max_element(wave.begin(), wave.end(), [](int x, int y) { return std::abs(x) < std::abs(y); });
+        verify(hit - wave.begin() < 2 * soundRate / hz && std::abs(int(*hit)) > 8000,
+               "rescue impact missed the first frame");
+    }
     for (int i = 0; i < cutInTicks; ++i)
         g.stepFrame();
     auto tick = [&] {

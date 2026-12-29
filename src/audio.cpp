@@ -92,23 +92,19 @@ Samples synth(Sound sound, int variant) {
         float s = 0;
         switch (sound) {
             case Sound::AssistBanner: {
-                // Pan the rush with the banner. Lock the main impact to the
-                // frame the panel reaches centre, even on the alternate take.
-                float hit = time - 22.f / hz;
-                float rush = std::exp(-sqr((hit + .065f) * 7.4f));
+                // Hit on rescue contact and let the sweep follow the artwork.
+                env *= 1.f + .22f * std::exp(-sqr((time - .006f) * 170));
+                float rush = .68f * std::exp(-sqr((time - .095f) * 8.f));
                 s = (.7f * noiseMid + .5f * rumble + .24f * sine(t * (88 + 845 * t))) * rush;
-                if (hit < 0)
-                    break;
-                float x = hit * pitch;
-                float phase = 57 * x + 3.8f * (1 - std::exp(-38 * x));
+                float phase = 57 * t + 3.8f * (1 - std::exp(-38 * t));
                 float body = sine(phase) + .43f * sine(2.01f * phase) + .18f * sine(3 * phase);
-                float clang = sine(411 * x) + .54f * sine(703 * x) + .31f * sine(1267 * x);
-                s += sat(x * 490) * ((1.32f * body + .85f * rumble) * std::exp(-3.8f * x) +
-                                    (.36f * clang + .26f * noiseMid) * std::exp(-2.6f * x) +
-                                    1.6f * raw * std::exp(-44 * x));
+                float clang = sine(411 * t) + .54f * sine(703 * t) + .31f * sine(1267 * t);
+                s += sat(t * 490) * ((1.32f * body + .85f * rumble) * std::exp(-3.8f * t) +
+                                    (.36f * clang + .26f * noiseMid) * std::exp(-2.6f * t) +
+                                    1.6f * raw * std::exp(-44 * t));
                 // A pair of receding reflections behind the central hit.
                 for (float delay : {.19f, .38f}) {
-                    float echo = x - delay;
+                    float echo = t - delay;
                     if (echo > 0)
                         s += (.5f - delay) * sat(echo * 260) * std::exp(-5 * echo) *
                              (sine(113 * echo) + sine(410 * echo) + rumble);
@@ -204,7 +200,7 @@ Samples synth(Sound sound, int variant) {
         float pan = sound == Sound::Flyby ? (variant ? 1.f : -1.f) * clamp(2.95f * (u - .45f), -1.f, 1.f)
                                           : (variant ? .09f : -.09f);
         if (sound == Sound::AssistBanner)
-            pan = -1.f + smooth(time * hz / 22);
+            pan = 0.f;
         data[2 * i] = Sint16(amp * (1 - max(0.f, pan) * .82f));
         data[2 * i + 1] = Sint16(amp * (1 + min(0.f, pan) * .82f));
     }
