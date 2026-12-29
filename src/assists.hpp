@@ -23,8 +23,8 @@ inline constexpr array assistRoster{
     AssistSpec{Partner::Powdur, 2u, "Powdur", "Yeah, and?", "#1 Black Vtuber Award",
                "Powdur skips through the swarm. Her mere presence makes weak-minded moths' heads explode "
                "into eight lilac shards. Bosses take rapid damage inside her aura.",
-               "Every four seconds, Nightfire fires sixteen purple shards. Each shard kill releases eight "
-               "more, setting off a chain reaction.",
+               "Every four seconds, Nightfire fires sixteen purple shards. Each direct kill releases eight "
+               "lilac shards. Lilac shards never split.",
                30 * hz, 0xe1c8ff}
 };
 constexpr int assistCount = int(assistRoster.size());
@@ -48,10 +48,11 @@ struct BananaBurst {
 };
 constexpr float auraRadius = 152.f;
 constexpr int auraInterval = 8, awardInterval = 4 * hz, skipTicks = 32;
+enum class ShardOrigin { Award, Burst };
 struct Shard {
     Vec p, velocity;
     int life;
-    bool purple;
+    ShardOrigin origin;
 };
 struct PowdurState {
     Vec feet{}, goal{}, velocity{};

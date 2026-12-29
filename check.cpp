@@ -114,7 +114,34 @@ void checkRescueSupplies() {
     g.moveLoot();
     verify(g.hp == g.maxHp, "no overhealing");
 }
+void checkAuraBurst() {
+    Game g(812);
+    g.begin(Salvo);
+    g.mobs.clear();
+    auto& a = g.assist;
+    a.index = 1;
+    a.change(RescuePhase::Active);
+    a.remaining = a.spec().duration;
+    a.powdur.feet = g.pos;
+    auto& shards = a.powdur.shards;
+    auto advance = [&] {
+        ++g.tick;
+        g.indexMobs();
+        g.assistCombat();
+        g.processFallen();
+    };
+    g.spawn(0, g.pos);
+    advance();
+    verify(shards.size() == 8 && g.stats.kills == 1, "one aura kill releases eight shards");
+    // Place a moth beyond the aura on the path of one outgoing shard.
+    g.spawn(7, g.pos + shards.front().velocity.unit() * 284.f);
+    for (int i = 0; i < 32; ++i)
+        advance();
+    verify(g.stats.kills == 2 && g.darts.empty() && shards.size() == 7,
+           "an aura shard kills a burner without producing more shards or hostile shots");
+}
 void checkPowdur() {
+    checkAuraBurst();
     Game g(39);
     g.profile.assists = 1;
     g.begin(Salvo);
@@ -167,18 +194,19 @@ void checkPowdur() {
            "both awards fire independently of weapon slots");
     for (int i = 0; i < 16; ++i) {
         auto& s = p.shards[i];
-        verify(s.purple && (s.p - g.pos).sq() == 0 &&
+        verify(s.origin == ShardOrigin::Award && (s.p - g.pos).sq() == 0 &&
                (s.velocity - polar(p.shards[0].velocity.angle() + i * tau / 16, 520)).len() < .01f,
                "sixteen equally spaced trophy directions");
     }
     g.spawn(0, g.pos + p.shards[0].velocity.unit() * 94.f);
     for (int i = 0; i < 12; ++i)
         step();
-    verify(!g.mobs[0].live() && p.shards.size() == 23 && !p.shards.back().purple, "trophy chain");
+    verify(!g.mobs[0].live() && p.shards.size() == 23 && p.shards.back().origin == ShardOrigin::Burst,
+           "a direct award kill releases eight shards");
     g.spawn(0, p.shards.back().p + p.shards.back().velocity.unit() * 30.f);
     step();
     step();
-    verify(!g.mobs.back().live() && p.shards.size() == 30, "second generation shatter");
+    verify(!g.mobs.back().live() && p.shards.size() == 22, "award burst kills without splitting again");
     g.mobs.clear();
     for (int i = 14; i < awardInterval - 1; ++i)
         step();

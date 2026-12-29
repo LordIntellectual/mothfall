@@ -98,9 +98,11 @@ void blossom(Game& g) {
         }
     }
 }
-void volley(PowdurState& p, Vec origin, int count, float angle, bool purple) {
+void volley(PowdurState& p, Vec position, float angle, ShardOrigin origin) {
+    const int count = origin == ShardOrigin::Award ? 16 : 8;
+    const int life = origin == ShardOrigin::Award ? 78 : 42;
     for (int i = 0; i < count; ++i)
-        p.shards.push_back({origin, polar(angle + tau * i / count, 520), purple ? 78 : 42, purple});
+        p.shards.push_back({position, polar(angle + tau * i / count, 520), life, origin});
 }
 void shatter(Game& g, Enemy& m) {
     m.assisted = true;
@@ -124,8 +126,12 @@ void crystals(Game& g) {
         });
         if (target) {
             g.hurtMob(*target, target->boss() ? 24 : 96);
-            if (!target->live())
-                shatter(g, *target);
+            if (!target->live()) {
+                if (s.origin == ShardOrigin::Award)
+                    shatter(g, *target);
+                else
+                    target->assisted = true; // Suppress burner death fire without another burst.
+            }
             s.life = 0;
         } else
             --s.life;
@@ -133,7 +139,7 @@ void crystals(Game& g) {
     std::erase_if(p.shards, [](const Shard& s) { return s.life <= 0; });
     if ((a.gifts & assistRoster[1].bit) && --p.cooldown <= 0) {
         p.cooldown = awardInterval;
-        volley(p, g.pos, 16, a.rng.range(0, tau), true);
+        volley(p, g.pos, a.rng.range(0, tau), ShardOrigin::Award);
         g.sfx(Sound::Beam);
     }
 }
@@ -277,11 +283,11 @@ void Game::assistCombat() {
         toast(string(a.spec().gift) + (first ? "  /  Acquired" : "  /  Already equipped"), a.spec().color);
         sfx(Sound::Reward);
     }
-    // Stage the next generation after collision checks so a chain never recurses in one frame.
+    // Append bursts after collision checks so the active shard list stays stable.
     auto& p = a.powdur;
     if (!p.bursts.empty()) {
         for (Vec origin : p.bursts)
-            volley(p, origin, 8, a.rng.range(0, tau), false);
+            volley(p, origin, a.rng.range(0, tau), ShardOrigin::Burst);
         p.bursts.clear();
         sfx(Sound::Arc);
     }

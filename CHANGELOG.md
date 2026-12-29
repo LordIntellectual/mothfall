@@ -13,7 +13,9 @@
 - Follow the gold arrow and touch Powdur to free her. Her white and lilac introduction reads **“Yeah, and?”**. The two or three rescue opportunities per full run now offer both Powdur and Banana Juju before a repeat.
 - Powdur skips through nearby swarms for 30 seconds. The blue circle marks the edge of her friendly aura. Her mere presence makes weak-minded moths’ heads explode into eight lilac shards. Enemy shots can still hurt you.
 - Bosses touching the aura lose 0.35% of their maximum health every eight gameplay frames. The Last Light remains immune.
-- Powdur departs in a shower of crystals and leaves the **#1 Black Vtuber Award**. Nightfire fires sixteen purple shards in a full circle on receipt and every four seconds thereafter. Each shard kill releases eight more lilac shards, which can continue the chain.
+- Powdur departs in a shower of crystals and leaves the **#1 Black Vtuber Award**. Nightfire fires sixteen purple shards in a full circle on receipt and every four seconds thereafter. Each direct purple shard kill releases eight lilac shards.
+- Fixed repeated shard bursts. The eight lilac shards from an aura kill or a direct trophy kill still damage enemies and earn kill credit, but cannot produce further shards.
+- Reduced seated Powdur’s size by about 35% and lowered the rescue arrow to match. Her skipping animation and rescue radius are unchanged.
 - The trophy lasts for the run and can fire alongside Banana Blossom. Neither item uses a weapon slot or appears in upgrade drafts. Repeated rescues do not stack duplicate items.
 - Open **Assists** and use the arrows to switch guests. **Try assist** lets you practise either rescue and try the reward without changing your save. Previous Banana Juju discoveries carry over.
 

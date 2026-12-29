@@ -172,7 +172,7 @@ void View::assistSprites() {
     const Assist& a = game.assist;
     if (a.phase == Phase::Captive || a.phase == Phase::Banner) {
         if (a.spec().id == Partner::Powdur)
-            d.sprite(powdurFrame(4), at(a.captive) - Vec{0, 34}, 101, 101);
+            d.sprite(powdurFrame(4), at(a.captive) - Vec{0, 21}, 66, 66);
         else
             d.sprite(bound, at(a.captive) - Vec{0, 27}, 106, 87);
     } else if ((a.phase == Phase::Active || a.phase == Phase::Extract) && a.spec().id == Partner::Powdur) {
@@ -239,7 +239,7 @@ void View::assistSprites() {
             continue;
         Vec dir = shard.velocity / 520.f;
         Vec tip = q + dir * 11, tail = q - dir * 14, edge = dir.perp() * 5;
-        Ink core = shard.purple ? Ink(0xad55ff) : Ink(0xedbcff);
+        Ink core = shard.origin == ShardOrigin::Award ? Ink(0xad55ff) : Ink(0xedbcff);
         d.line(tail - dir * 15, tip, 3, sea.fade(.5f));
         d.quad(q + dir * 14, q + edge * 1.27f, tail - dir * 3, q - edge * 1.27f, sea);
         d.tri(tip, q + edge, tail, core);
@@ -291,7 +291,7 @@ void View::assistOverlay() {
         d.block(778, 57, 139.f * a.remaining / a.spec().duration, 4, a.spec().color);
     }
     if (a.phase == Phase::Captive) {
-        Vec target = at(a.captive), q = target - Vec{0, 112};
+        Vec target = at(a.captive), q = target - Vec{0, a.spec().id == Partner::Powdur ? 86.f : 112.f};
         q.x = clamp(q.x, 68.f, 1212.f);
         q.y = clamp(q.y, 138.f, 584.f);
         Vec u = (target - q).unit(), v = u.perp();
