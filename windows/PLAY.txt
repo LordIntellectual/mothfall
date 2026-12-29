@@ -16,6 +16,7 @@ Arrows + Enter or left click    Navigate and launch
 WASD or arrow keys              Move
 Space while moving              Dash through danger
 1, 2, 3 or click                Choose an upgrade
+R or click Reroll               Replace all three cards
 Left / Right + Enter            Choose an upgrade with the keyboard
 Esc, P or right click           Pause, options or return from the guide
 F11                             Toggle fullscreen
@@ -24,7 +25,10 @@ Enter or T at results           Play again or return to the title
 
 Weapons fire on their own. Collect blue crystals to level up. Take
 your time picking a weapon. The action waits until you confirm.
-Bring five lost Heat Seekers home to call in a missile flyover.
+Every fifth rescue clears visible moths and enemy bullets and hits
+each vulnerable boss for 15% of its maximum health.
+Bank 20, 100 and 250 Cinders for up to three rerolls per run.
+Charges refresh only at the start of a new run.
 Bank Cinders after each completed run for permanent Armory unlocks.
 
 Progress is stored in %LOCALAPPDATA%\mothfall-player. Closing during
@@ -49,5 +53,5 @@ Font licenses are in assets\fonts.
 
 SOURCE AND ASSETS
 Source code under the Mozilla Public License 2.0
-https://github.com/LordIntellectual/mothfall/tree/v1.0.3
+https://github.com/LordIntellectual/mothfall/tree/v1.1.0
 See LICENSE, NOTICE and ASSET-LICENSE.txt for terms and credits.

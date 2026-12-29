@@ -74,6 +74,7 @@ struct View {
     void hangar();
     void fieldGuide();
     void hud();
+    void dashGauge(Vec p, bool large);
     void draft();
     void report();
     void overlay();
@@ -85,6 +86,7 @@ constexpr Ink white = 0xfff7e7, gold = 0xffc34c, red = 0xff414e, aqua = 0x50eddc
               muted = 0x9aafca, ink = 0x080f21, blue = 0x3778d7, orange = 0xff7833;
 inline constexpr array<Box, 3> titleButtons = {Box{67, 346, 365, 64}, Box{67, 425, 325, 51},
                                                Box{67, 486, 325, 51}};
+inline constexpr Box rerollPad{488, 592, 304, 62};
 inline Box cardBox(int i) {
     return {125.f + 350 * i, 187, 330, 368};
 }

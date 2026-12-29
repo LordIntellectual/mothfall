@@ -138,6 +138,8 @@ struct Controller {
             if (dx || dy)
                 audio.play(Sound::Tap, frames);
         } else if (g.page == Page::Choice) {
+            if (k == SDLK_r && g.reroll())
+                audio.play(Sound::Level, frames);
             if (dx) {
                 g.choice = (g.choice + dx + 3) % 3;
                 audio.play(Sound::Tap, frames);
@@ -184,6 +186,8 @@ struct Controller {
                         changePage(i);
                 }
         } else if (g.page == Page::Choice) {
+            if (click && rerollPad.has(p) && g.reroll())
+                audio.play(Sound::Level, frames);
             for (int i = 0; i < 3; ++i)
                 if (cardBox(i).has(p)) {
                     g.choice = i;

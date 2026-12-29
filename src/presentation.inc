@@ -12,10 +12,10 @@ void View::titleHint() {
     d.shadowText("WASD / ARROWS   Move       SPACE   Dash", 70, 635, 15, white, Bold, Left, .3f);
 }
 void View::cardHint() {
-    d.text("CHOOSE YOUR UPGRADE", 640, 620, 18, gold, Heavy, Center, 1.8f);
     if (ui.touch)
-        return d.text("TAP A CARD TO EQUIP", 640, 662, 21, white, Bold, Center, 1);
-    d.text("Click a card     /     Press 1, 2 or 3     /     Arrows + Enter", 640, 661, 15, white, Bold, Center, .45f);
+        return d.text("Tap a card to equip", 640, 680, 18, white, Bold, Center);
+    d.text("R   Reroll      /      Click a card, press 1-3 or use Arrows + Enter",
+           640, 680, 15, white, Bold, Center, .45f);
 }
 void View::reportHint() {
     if (ui.touch) {

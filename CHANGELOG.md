@@ -1,0 +1,33 @@
+# Mothfall Player Edition changelog
+
+## Unreleased · 1.1.0
+
+### Rerolls
+
+- Bank 20, 100 and 250 Cinders to start each run with one, two and three rerolls respectively. Existing saves qualify automatically. Rerolling never spends Cinders.
+- Press **R**, click **Reroll** or tap it on Android during a level-up. Each use replaces all three cards and keeps combat paused until you choose. A weapon can come back on a later roll.
+- A full loadout offers upgrades only. With room to add a weapon, a redraw can offer three new weapons if the previous cards covered all equipped weapons.
+- Check your next milestone in the Armory. The results screen announces new unlocks. Charges reset at the start of each run. They never recharge during a run or carry over.
+
+### Dash
+
+- Windows and Linux now have a compact gauge beside the district display. Blue counts down in tenths of a second. A complete gold ring and **DASH** mean the ability is ready.
+- The ring at Nightfire’s feet now tracks Afterburner’s two-second cooldown as well as the standard 2.5 seconds. The countdown on desktop and Android rounds up so it never shows zero early.
+
+### Heat Seeker airstrikes
+
+- Every fifth rescue calls three jets. The strike lands once when the lead jet crosses the playfield, about one second after the call.
+- The strike kills every regular moth intersecting the playfield, including edge targets while the camera tracks a boss. Off-screen moths keep approaching. Defeated enemies still count toward kills, chains, score and loot.
+- Incoming bullets on screen disappear at impact. Atlas Burners caught in the strike leave no death volley. New attacks and existing ground hazards can still hurt you.
+- Each active, vulnerable boss takes 15% of its **maximum** health in damage, even if it has moved off screen. The strike can finish the Solar Crown and trigger victory. The Last Light remains invulnerable.
+
+### Weapons and late upgrades
+
+- All ten weapons now advance their overdrive timers while enemies are outside normal firing range. A ready signature can reach a target up to 518 units away. Unlocking a signature or augment readies it for the next valid attack.
+- **Tripwire** drops proximity mines on a separate timer even with no target nearby. They appear away from Nightfire’s feet and show a pulsing trigger radius. Fan Club’s mines use the same visual cue.
+- **Flashover** draws bright blue arcs from Nightfire through up to three distinct targets on the first unlock. Each new Flashover adds a link. Each arc damages the target it reaches, and arcs stay visible over projectile effects.
+- **Escort** adds two flank rockets and **Starburst** adds six radial shots on their first unlocks. Further cycles add one mine, one link, one rocket and two radial shots respectively. Earlier augments stay equipped.
+- **Short Fuse** no longer cuts a chain short when a previous target is still nearby. Blackout briefly stuns regular moths before the slow effect. Bosses resist the stun.
+- **Blue Shift** now stops intercepted bullets from hitting Nightfire on the same frame.
+- **First Light** releases Daybreak’s twelve bolts when the primary sun lands, matching the card description.
+- **Kiss & Tell** now marks Heartbreaker’s burning impact zones with a heart.

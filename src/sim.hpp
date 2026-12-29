@@ -42,9 +42,18 @@ struct Game {
     int sector() const { return min(5, tick / (hz * 300)); }
     int waveNo() const { return tick / (hz * 30) + 1; }
     int reaperLeft() const { return max(0, (deathTick - finalAge + hz - 1) / hz); }
+    int rerolls = 0;
+    bool redrawn = false;
+    bool reroll();
+    int dashTicks() const { return profile.rank() >= 8 ? 120 : 150; }
+    float dashCharge() const { return sat(1.f - float(dashCD) / dashTicks()); }
     int magnetRange() const;
     Vec fighter(int wing) const;
     void supportRun();
+    bool inStrike(Vec p, float radius) const {
+        const Vec d = p - pos - framing;
+        return std::abs(d.x) <= center.x + radius && std::abs(d.y) <= center.y + radius;
+    }
     Vec friendPos(int i) const;
     // A dash can still be moving on the tick its countdown reaches zero.
     int pilotFrame() const { return vel.sq() == 0 ? idleFrame : runFrame(); }
@@ -63,7 +72,7 @@ struct Game {
     }
     void effect(Effect shape, Vec p, Vec b, int ttl, float size, u32 color);
     void startFinal(bool beaten);
-    void prepareCards();
+    void prepareCards(bool redraw = false);
     void grant(int w);
     void movePilot(Input in);
     void startMotion();
@@ -98,7 +107,7 @@ struct Game {
     void processFallen();
     // Weapons and collision
     void fireWeapons();
-    void overdrive(int w, Mount& mount);
+    void overdrive(int w, Mount& mount, Vec focal);
     void discharge(int w, Mount& mount, Enemy& target);
     void moveShots();
     void hurtMob(Enemy& e, float damage);

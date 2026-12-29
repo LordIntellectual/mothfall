@@ -483,7 +483,7 @@ void View::pilot(Vec p) {
         d.sprite(blastSprite(0), gun, 42, 42, phase, Ink(0xffe294, .92f), 0, .4f);
     }
     if (game.dashCD > 0)
-        d.ring(base, 49, 2, ice.fade(.73f), sat(1 - game.dashCD / 150.f), pi, .38f, .6f, 72);
+        d.ring(base, 49, 2, ice.fade(.73f), game.dashCharge(), pi, .38f, .6f, 72);
 }
 void View::prize(const Drop& drop) {
     Vec p = at(drop.p);
@@ -625,10 +625,13 @@ void View::hazard(const Ground& f) {
             break;
         }
         case Hazard::Mine:
-            d.glow(p, 32, c.fade(pulse * .53f));
-            d.disk(p, 9, ink);
-            d.ring(p, 7, 2, c, 1, 0, 1, .35f, 8);
-            d.diamond(p, 4, c.fade(pulse));
+            d.glow(p, 58, c.fade(pulse * .7f));
+            d.ring(p, r * .85f, 1.5f, c.fade(.32f * pulse), 1, 0, 1, .55f, 28);
+            d.disk(p, 14, ink);
+            d.ring(p, 12, 3, age < 0 ? white : c, 1, 0, 1, .35f, 8);
+            d.diamond(p, 6, white.fade(pulse));
+            for (int j = 0; j < 3; ++j)
+                d.ring(p, 19, 3, c, .15f, t * 2 + j * tau / 3, 1, .65f, 12);
             break;
         case Hazard::Well: {
             float sz = r * std::sin(pi * left) * .64f;
@@ -649,6 +652,11 @@ void View::hazard(const Ground& f) {
             break;
         }
         case Hazard::Ember: {
+            if (f.tier == 5) {
+                d.disk(p + Vec{-7, -4}, 9, orange.fade(left));
+                d.disk(p + Vec{7, -4}, 9, orange.fade(left));
+                d.tri(p + Vec{-16, -2}, p + Vec{16, -2}, p + Vec{0, 16}, orange.fade(left));
+            }
             d.glow(p, r * 1.44f, c.fade(.26f * left), .86f);
             if (!d.low || r > 56)
                 for (int j = 0; j < 5; ++j) {
@@ -868,12 +876,16 @@ void View::scene() {
         if (!m.boss())
             enemy(m, false);
     for (auto& f : game.fx)
-        effect(f);
+        if (f.type != Effect::Arc)
+            effect(f);
     for (auto& m : game.mobs)
         if (m.boss())
             enemy(m, false);
     for (auto& s : game.shots)
         shot(s);
+    for (auto& f : game.fx)
+        if (f.type == Effect::Arc)
+            effect(f);
     for (int i = 0; i < game.allyCount; ++i) {
         Vec q = at(game.friendPos(i));
         int id = 6 + int(game.stride * .75f) % 6;

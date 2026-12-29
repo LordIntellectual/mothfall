@@ -424,7 +424,10 @@ void Game::moveMobs() {
             --m.flash;
         if (m.touch)
             --m.touch;
-        if (m.boss())
+        if (m.stun > 0) {
+            --m.stun;
+            m.v = {};
+        } else if (m.boss())
             cryptid(m);
         else
             moth(m);
@@ -478,7 +481,7 @@ void Game::processFallen() {
             shield = min(36, shield + 6);
             shock = 19;
         } else {
-            if (m.kind == 7)
+            if (m.kind == 7 && flight != strikeTick)
                 fan(m.p, polar(m.phase), 7, tau, 102, 0xff5933, 0, 6);
             int amount = 1 + int(m.kind == 11 || m.kind == 7 || m.kind == 3) + 3 * int(rng.n(25) == 0);
             auto type = Item::Crystal;
@@ -508,6 +511,8 @@ void Game::processFallen() {
 }
 void Game::moveHazards() {
     for (auto& d : darts) {
+        if (d.ttl <= 0)
+            continue; // Already intercepted by Quench or another beam.
         --d.ttl;
         if (d.curl != 0)
             d.v = d.v.rot(d.curl * step);
@@ -604,6 +609,10 @@ void Game::moveHazards() {
                     });
                     if (f.type == Hazard::Flare) {
                         effect(Effect::Beam, f.p - Vec{38, 580}, f.p, 16, 24, f.color);
+                        if (!a && f.tier >= 4)
+                            for (int j = 0; j < 12; ++j)
+                                spawnShot(Shot::Petal, f.p, polar(j * tau / 12, 342), 45,
+                                          f.damage * (25.f / 35.f), 8, f.color, f.tier, -1, 2);
                         if (f.tier >= 2)
                             for (int k = 0; k < 4; ++k)
                                 beam(f.p, f.p + polar(a * .017f + k * pi * .5f, 185), 9, f.damage * .52f,

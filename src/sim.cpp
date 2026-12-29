@@ -16,7 +16,7 @@ Game::Game(u32 start, Profile data, bool draw) : profile(data), seed(start), rng
 void Game::effect(Effect shape, Vec p, Vec b, int ttl, float size, u32 color) {
     if (!visuals)
         return;
-    if (fx.size() >= 1100 && ttl < 30)
+    if (fx.size() >= 1100 && ttl < 30 && shape != Effect::Arc && shape != Effect::Beam)
         return;
     u32 id = hash32(u32(tick) * 32771u + u32(fx.size()));
     fx.push_back({shape, p, b, tick, ttl, size, color, id});
@@ -70,6 +70,7 @@ void Game::begin(int weapon) {
     page = Page::Combat;
     timer = 0;
     bloodMoon = profile.nextMoon();
+    rerolls = rerollLimit(profile.marks);
     maxHp = hp = 100 + (profile.rank() >= 4 ? 20 : 0);
     if (profile.rank() >= 2)
         allyCount = 1;
@@ -105,28 +106,46 @@ void Game::grant(int w) {
         slots[slotCount++] = w;
     }
     ++m.rank;
+    if (m.rank >= 6)
+        m.aux = 0;
+    if (m.rank >= 7 && (m.rank - 7) % 4 == 0)
+        m.mineCD = 0;
     m.cooldown = min(m.cooldown, 5);
 }
-void Game::prepareCards() {
+bool Game::reroll() {
+    if (page != Page::Choice || rerolls <= 0)
+        return false;
+    --rerolls;
+    prepareCards(true);
+    return true;
+}
+void Game::prepareCards(bool redraw) {
+    redrawn = redraw;
     page = Page::Choice;
     timer = choiceTime;
     int available = profile.unlocked();
     array<float, weaponCount> weights{};
-    // Draw without replacement. Keep at least one upgrade available on every draft.
+    // Even with all bays full there are six legal weapons. A redraw can
+    // exclude all three old cards. Prefer one upgrade whenever possible.
+    static_assert(bays >= 6);
+    bool hasUpgrade = false;
     for (int w = 0; w < available; ++w) {
         int r = mounts[w].rank;
         if (r == 0 && slotCount >= bays)
             continue;
+        if (redraw && std::any_of(cards.begin(), cards.end(), [w](Card c) { return c.w == w; }))
+            continue;
+        hasUpgrade |= r > 0;
         weights[w] = r == 0 ? 1.f : r >= 5 ? .40f : 1.6f;
     }
     for (int i = 0; i < 3; ++i) {
         float total = 0;
         for (int w = 0; w < available; ++w)
-            if (i > 0 || mounts[w].rank > 0)
+            if (!hasUpgrade || i > 0 || mounts[w].rank > 0)
                 total += weights[w];
         float pick = rng.f() * total;
         for (int w = 0; w < available; ++w) {
-            if (weights[w] <= 0 || (i == 0 && mounts[w].rank == 0))
+            if (weights[w] <= 0 || (hasUpgrade && i == 0 && mounts[w].rank == 0))
                 continue;
             pick -= weights[w];
             cards[i] = {w, mounts[w].rank + 1};
@@ -300,7 +319,7 @@ void Game::movePilot(Input in) {
         --dashCD;
     Vec direction = movement(in);
     if (dash == 13) {
-        dashCD = profile.rank() >= 8 ? 120 : 150;
+        dashCD = dashTicks();
         immune = max(immune, 22);
         sfx(Sound::Dash);
         effect(Effect::Ring, pos, {}, 17, 59, 0x78ffff);

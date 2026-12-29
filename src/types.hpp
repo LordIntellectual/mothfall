@@ -119,7 +119,7 @@ inline string clockText(int secs) {
 // All game times use integer ticks. A decision panel freezes run time.
 constexpr int sunTick = 25 * 60 * hz, limitTick = 35 * 60 * hz, deathTick = 52 * hz;
 constexpr int titleTime = 12 * hz, choiceTime = 4 * hz, resultsTime = 13 * hz;
-constexpr int finaleTicks = 64, sortieTicks = 151;
+constexpr int finaleTicks = 64, sortieTicks = 151, strikeTick = 63;
 constexpr int swarmKinds = 12, bosses = 6, sovereign = swarmKinds + 4, ender = sovereign + 1;
 constexpr int enemyKinds = swarmKinds + bosses;
 enum Weapon { Salvo, Nova, Razor, Circuit, Lance, Comet, Beacon, Vortex, Hive, Flare, weaponCount };
@@ -178,6 +178,11 @@ struct Milestone {
 };
 extern const array<Milestone, 10> research;
 
+constexpr array<int, 3> rerollCosts{20, 100, 250};
+inline int rerollLimit(int cinders) {
+    return int(std::count_if(rerollCosts.begin(), rerollCosts.end(), [=](int cost) { return cinders >= cost; }));
+}
+
 struct Profile {
     int runs = 0, best = 0, bestTime = 0, marks = 0, crowns = 0;
     u64 kills = 0, saved = 0;
@@ -203,6 +208,7 @@ string defaultDir();
 
 struct Enemy {
     int kind = 0, id = 0, age = 0, period = 0, act = 0, flash = 0, touch = 0, lockstep = 0;
+    int stun = 0;
     Vec p{}, v{}, aim{};
     float hp = 0, total = 0, phase = 0, slow = 0;
     bool boss() const { return kind >= swarmKinds; }
@@ -253,7 +259,7 @@ struct Message {
     int ttl;
 };
 struct Mount {
-    int rank = 0, cooldown = 0, bursts = 0, aux = 0;
+    int rank = 0, cooldown = 0, bursts = 0, aux = 0, mineCD = 0;
 };
 struct Card {
     int w = 0;

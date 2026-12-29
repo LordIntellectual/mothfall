@@ -8,7 +8,7 @@ The signed APK includes the whole game and runs offline. It targets Android 8.0 
 
 1. Download **Mothfall-1.0.3-android.apk** from the official release on your Android device. Open the downloaded file and select **Install**. Android may ask you to allow installs from the browser or file manager you used. See [Android's installation guide](https://support.google.com/android/answer/9457058).
 2. Hold the device in landscape. Tap **Launch Run**. Drag anywhere on the left half to steer, then lift to stop. Tap **Dash** with a second finger while moving. The gold ring shows when you can dash again.
-3. Tap one upgrade card when you level up. Weapons fire automatically. Tap the pause icon or use Android Back to pause. Under **Options**, tap **Move stick** to swap sides. The same menu controls sound, lighting and performance stats.
+3. Tap one upgrade card when you level up. From 1.1.0, tap Reroll to replace all three cards. Bank 20, 100 and 250 Cinders for one, two and three uses per run. Weapons fire automatically. Tap the pause icon or use Android Back to pause. Under **Options**, tap **Move stick** to swap sides. The same menu controls sound, lighting and performance stats.
 4. A completed run saves progress in private app storage. Leaving a run early discards that run. Returning from another app pauses play while the process stays alive. Android can reclaim background apps. Install updates over the existing app to keep your campaign. Uninstalling or clearing app data removes it.
 
 ## Personal builds on Linux

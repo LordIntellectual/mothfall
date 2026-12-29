@@ -26,11 +26,14 @@ All editions run offline. Desktop builds need OpenGL 3.3 or newer. GitHub's auto
 | Move | WASD or arrows |
 | Dash | Space while moving |
 | Choose an upgrade | 1, 2, 3 or left click |
+| Replace the three choices | R or click Reroll |
 | Pause or change options | Esc or P |
 | Fullscreen | F11 |
 | Mute | M |
 
-Weapons fire automatically. Collect blue crystals to level up. The fight pauses until you choose an upgrade. Rescue five Heat Seekers to call in a flyover. Completed runs earn Cinders for permanent Armory unlocks. See [the play guide](PLAY.txt) for more controls.
+Weapons fire automatically. Collect blue crystals to level up. The fight pauses until you choose an upgrade. Every fifth rescue clears visible moths and enemy bullets and hits each vulnerable boss for 15% of its maximum health. Bank 20, 100 and 250 Cinders for up to three rerolls per run. Completed runs earn Cinders for permanent Armory unlocks. See [the play guide](PLAY.txt) for more controls.
+
+Read the [changelog](CHANGELOG.md) for changes by version.
 
 ## Build from source
 

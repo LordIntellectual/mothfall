@@ -204,6 +204,20 @@ void View::warnings() {
         d.tri(q + dir * 16, q - dir * 7 - dir.perp() * 10, q - dir * 7 + dir.perp() * 10, m.spec().color);
     }
 }
+void View::dashGauge(Vec p, bool large) {
+    const float r = large ? 76 : 41;
+    const bool ready = game.dashCD == 0;
+    const Ink tint = ready ? gold : ice;
+    const int tenths = (game.dashCD * 10 + hz - 1) / hz;
+    d.disk(p, r + 2, ink.fade(large ? .68f : .94f));
+    d.ring(p, r, 2, tint.fade(.55f));
+    d.ring(p, r - 6, large ? 5 : 4, 0x2c4058);
+    d.ring(p, r - 6, large ? 5 : 4, tint, game.dashCharge());
+    for (int i : {-1, 0, 1})
+        arrow(d, p + Vec{(large ? 15.f : 10.f) * i, large ? -13.f : -9.f}, large ? 16 : 10, tint);
+    d.text(ready ? "DASH" : fmt("%d.%d", tenths / 10, tenths % 10),
+           p.x, p.y + (large ? 22 : 11), large ? 21 : 15, ready ? gold : white, Heavy, Center);
+}
 void View::hud() {
     auto& s = game.stats;
     float hull = game.hp / float(game.maxHp);
@@ -271,6 +285,8 @@ void View::hud() {
     d.text(playLabel(), 1040, 681, 12, aqua, Mono, Left, .63f);
     d.text(fmt("RESCUED %02d", s.saved), 1246, 681, 13, white, Mono, Right, .72f);
     d.sprite(fanSprite(0), {1138, 680}, 24, 24);
+    if (!ui.touch)
+        dashGauge({960, 660}, false);
     int index = 0;
     for (auto& note : game.toasts) {
         float y = (ui.touch ? 227.f : 625.f) - 27 * index++;
@@ -364,6 +380,15 @@ void View::draft() {
             d.text(fmt("[%d]  SELECT", i + 1), mid, y + h - 23, 13, muted, Mono, Center, 1);
         }
     }
+    const auto box = rerollPad;
+    const bool active = game.rerolls > 0;
+    const Ink edge = active ? aqua : muted;
+    d.cut(box.x, box.y, box.w, box.h, 11, edge.fade(active ? 1 : .45f));
+    d.cut(box.x + 2, box.y + 2, box.w - 4, box.h - 4, 10, Ink(active ? 0x103344 : 0x10192e));
+    const int limit = rerollLimit(game.profile.marks);
+    const string label = limit ? fmt("REROLL    %d / %d", game.rerolls, limit)
+                               : fmt("REROLL AT %d CINDERS", rerollCosts.front());
+    d.text(label, box.mid().x, box.mid().y, limit ? 21 : 17, edge, Heavy, Center, 1);
     cardHint();
 }
 void View::report() {
@@ -417,6 +442,9 @@ void View::report() {
             badge(w, game.mounts[w].rank, {690.f + i * 75, 489}, 1.31f);
         }
     }
+    if (rerollLimit(p.marks) > rerollLimit(p.marks - s.awards))
+        d.text(fmt("REROLL UNLOCKED    /    %d PER RUN", rerollLimit(p.marks)),
+               526, 562, 18, gold, Heavy, Left, 1);
     d.block(80, 598, 1120, 2, Ink(0x2d3a51));
     reportHint();
 }
@@ -455,6 +483,10 @@ void View::hangar() {
         d.text(next.desc, 63, 575, 17, muted);
     } else
         d.text("All research complete", 63, 542, 20, gold, Heavy);
+    const int rolls = rerollLimit(p.marks);
+    d.text(fmt("REROLLS PER RUN    %d / 3", rolls), 63, 613, 16, aqua, Mono, Left, .65f);
+    if (rolls < int(rerollCosts.size()))
+        d.text(fmt("NEXT AT %d CINDERS", rerollCosts[rolls]), 681, 613, 15, gold, Mono, Right);
     d.cut(739, 68, 482, 538, 17, Ink(0x0b162e, .92f));
     d.glow({983, 170}, 217, col.fade(.38f));
     d.sprite(weaponSprite(w), {981, 166}, 181, 181, std::sin(real * 3) * .055f);
@@ -524,16 +556,7 @@ void View::touchControls() {
     if (!ui.steering)
         d.text("MOVE", move.x, move.y, 17, white, Heavy, Center);
 
-    const Vec dash = ui.dashCenter();
-    const Ink color = game.dashCD ? muted : gold;
-    const float charge = 1.f - game.dashCD / (game.profile.rank() >= 8 ? 120.f : 150.f);
-    d.disk(dash, 76, ink.fade(.6f));
-    d.ring(dash, 76, 2, color.fade(.62f));
-    d.ring(dash, 69, 5, gold, charge);
-    for (int i : {-1, 0, 1})
-        arrow(d, dash + Vec{15.f * i, -13}, 16, color);
-    d.text(game.dashCD ? fmt("%.1f", game.dashCD * step) : "DASH",
-           dash.x, dash.y + 22, 21, color, Heavy, Center, 1);
+    dashGauge(ui.dashCenter(), true);
 }
 void View::overlay() {
     if (ui.touch && !ui.paused && (game.page == Page::Combat || game.page == Page::Choice))

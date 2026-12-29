@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 #include "sim.hpp"
+#include <span>
 
 namespace mf {
 const array<Blueprint, weaponCount> blueprints = {
@@ -99,10 +100,10 @@ const Upgrade& upgrade(int w, int tier) {
          {"Sundial", "Strike six times around a solar clock."}}};
     if (tier == 6)
         return signatures[w];
-    static const array<Upgrade, 4> mods = {{{"Tripwire", "Plant extra proximity mines on the run."},
-                                            {"Flashover", "Add lightning strikes between enemies."},
-                                            {"Escort", "Send extra homing rockets off the flanks."},
-                                            {"Starburst", "Add a radial volley to the weapon."}}};
+    static const array<Upgrade, 4> mods = {{{"Tripwire", "Drop proximity mines behind you."},
+                                            {"Flashover", "Chain lightning on each overdrive."},
+                                            {"Escort", "Add homing rockets to overdrive."},
+                                            {"Starburst", "Add a radial volley to overdrive."}}};
     return mods[(tier - 7) % 4];
 }
 void Game::indexMobs() {
@@ -161,14 +162,15 @@ int Game::clusterTarget(float maxRange) {
     }
     return best;
 }
+static bool inDamageArea(const Game& game, const Enemy& m) {
+    const Vec d = m.p - game.pos - game.framing;
+    return m.boss() || (std::abs(d.x) <= 616 && std::abs(d.y) <= 337);
+}
 void Game::hurtMob(Enemy& m, float damage) {
     if (!m.live() || m.kind == ender)
         return;
-    if (!m.boss()) {
-        Vec d = m.p - pos - framing;
-        if (std::abs(d.x) > 616 || std::abs(d.y) > 337)
-            return;
-    }
+    if (!inDamageArea(*this, m))
+        return;
     if (m.flash < 2) {
         m.flash = 6;
         effect(Effect::Sparks, m.p, m.v, 13, 11, m.spec().color);
@@ -219,30 +221,79 @@ void Game::supportRun() {
     }
     if (flight == 18)
         sfx(Sound::Flyby);
-    if (flight != 40 && flight != 58 && flight != 76)
-        return;
-    for (int wing = -1; wing <= 1; ++wing) {
-        Vec jet = fighter(wing);
-        if (auto* target = nearest(jet + flightDir * 141, 665)) {
+    // Jet trails are cosmetic. Resolve the payload once, as the lead jet
+    // crosses the deck, without projectile caps or stacked boss hits.
+    if (flight == 40) {
+        for (int wing = -1; wing <= 1; ++wing)
             for (int side : {-1, 1}) {
-                Vec rail = jet + flightDir.perp() * (side * 26.f);
-                Vec v = flightDir.rot(.22f * side);
-                spawnShot(Shot::Missile, rail, v * 441, 122, 74, 11, 0xffc444, 3, target->id);
+                Vec rail = fighter(wing) + flightDir.perp() * (side * 26.f);
+                effect(Effect::Rocket, rail, pos + framing + Vec{side * 319.f, wing * 213.f}, 23, 28, 0xffc444);
             }
-        }
+        sfx(Sound::Volley);
     }
-    sfx(Sound::Volley);
+    if (flight != strikeTick)
+        return;
+    for (auto& m : mobs) {
+        if (!m.live() || m.kind == ender)
+            continue;
+        if (m.boss())
+            hurtMob(m, m.total * .15f);
+        else if (inStrike(m.p, m.rad()))
+            m.hp = 0; // Keep ordinary scoring, drops and kill credit, including the outer rim.
+    }
+    std::erase_if(darts, [this](const Dart& d) { return inStrike(d.p, d.radius); });
+    for (int wing = -1; wing <= 1; ++wing)
+        for (int side : {-1, 1})
+            effect(Effect::Blast, pos + framing + Vec{side * 319.f, wing * 213.f}, {}, 33, 169, 0xffc444);
+    effect(Effect::NovaRing, pos + framing, {}, 38, 745, 0xffc444);
+    shock = max(shock, 11);
+    sfx(Sound::Impact);
 }
+
+// Only chain through live, damageable targets. Remember the whole path so
+// two durable neighbours cannot monopolise a chain in a dense swarm.
+static Enemy* nextLink(Game& g, Vec from, float range, std::span<const int> hit = {}) {
+    Enemy* best = nullptr;
+    float distance = sqr(range);
+    for (auto& m : g.mobs) {
+        const float r = (m.p - from).sq();
+        if (!m.live() || m.kind == ender || r >= distance ||
+            !inDamageArea(g, m) ||
+            std::find(hit.begin(), hit.end(), m.id) != hit.end())
+            continue;
+        distance = r;
+        best = &m;
+    }
+    return best;
+}
+
 void Game::fireWeapons() {
     supportRun();
     auto* near = nearest(pos, 301);
-    if (!near)
-        return;
-    aim = (near->p - pos).unit();
+    if (near)
+        aim = (near->p - pos).unit();
     for (int k = 0; k < slotCount; ++k) {
         int w = slots[k];
         auto& m = mounts[w];
-        if (--m.cooldown <= 0) {
+        // The special-attack clocks advance even if the close-range trigger
+        // is idle or a previous slot already finished the last close target.
+        if (m.rank >= 7 && --m.mineCD <= 0) {
+            const int mines = 1 + (m.rank - 7) / 4;
+            const float angle = steering.angle() + pi + .55f * k;
+            for (int j = 0; j < mines; ++j) {
+                Vec p = pos + polar(angle + j * 2.4f, 76 + 26 * (j % 4));
+                danger(Hazard::Mine, p, {}, 14, 252, 90, 67, blueprints[w].color);
+            }
+            m.mineCD = 139 + 7 * w;
+        }
+        if (m.rank >= 6) {
+            if (m.aux > 0)
+                --m.aux;
+            if (!m.aux)
+                if (auto* t = nextLink(*this, pos, 518))
+                    overdrive(w, m, t->p);
+        }
+        if (near && --m.cooldown <= 0) {
             Enemy* target = near->live() ? near : nearest(pos, 308);
             if (!target) {
                 m.cooldown = 0;
@@ -258,9 +309,9 @@ void Game::fireWeapons() {
                 recoil = 8;
             ++m.bursts;
         }
-        if (m.rank > 5 && --m.aux <= 0)
-            overdrive(w, m);
     }
+    if (!near)
+        return;
     if (allyCount && --escortCD <= 0) {
         escortCD = 53;
         for (int i = 0; i < allyCount; ++i) {
@@ -276,13 +327,26 @@ void Game::fireWeapons() {
 }
 // Each sixth rank gets a separate attack pattern. These have their own
 // cadence so that a fast weapon cannot drown out every other signature.
-void Game::overdrive(int w, Mount& mount) {
+void Game::overdrive(int w, Mount& mount, Vec focal) {
     int mods = mount.rank - 6;
     u32 col = blueprints[w].color;
     mount.aux = 139 + 7 * w;
-    auto* target = nearest(pos, 455);
-    Vec focal = target ? target->p : pos + aim * 198;
     float shift = tick * .081f;
+    if (mods >= 2) {
+        const int linksWanted = min(maxMobs, 3 + (mods - 2) / 4);
+        array<int, maxMobs> hit;
+        Vec from = pos;
+        for (int j = 0; j < linksWanted; ++j) {
+            auto* t = nextLink(*this, from, j ? 287 : 518, std::span(hit).first(j));
+            if (!t)
+                break;
+            hit[j] = t->id;
+            effect(Effect::Arc, from, t->p, 26, 6, 0x62eaff);
+            from = t->p;
+            hurtMob(*t, 38);
+        }
+        sfx(Sound::Arc);
+    }
     switch (w) {
         case Salvo:
             for (int j = 0; j < 5; ++j) {
@@ -366,25 +430,12 @@ void Game::overdrive(int w, Mount& mount) {
         default:
             break;
     }
-    // Later drafts stack additional hardware in a four-step cycle.
-    if (mods >= 1)
-        for (int j = 0; j < min(5, 1 + (mods - 1) / 4); ++j)
-            danger(Hazard::Mine, pos - steering * (58 * j), {}, 11, 252, 90, 67, col);
-    if (mods >= 2) {
-        auto* t = nearest(pos, 518);
-        for (int j = 0; t && j < min(12, 3 + (mods - 2) / 4); ++j) {
-            auto* nx = nearest(t->p, 287, t->id);
-            effect(Effect::Arc, t->p, nx ? nx->p : pos, 15, 5, col);
-            hurtMob(*t, 38);
-            t = nx;
-        }
-    }
     if (mods >= 3)
-        for (int j = 0; j < min(9, 2 + (mods - 3) / 4); ++j)
+        for (int j = 0; j < 2 + (mods - 3) / 4; ++j)
             spawnShot(Shot::Missile, pos, aim.perp().rot(j * pi + .35f * j) * 212, 122, 48 + mods * 3, 9, col,
                       2);
     if (mods >= 4) {
-        int petals = min(24, 6 + 2 * ((mods - 4) / 4));
+        int petals = 6 + 2 * ((mods - 4) / 4);
         for (int j = 0; j < petals; ++j)
             spawnShot(Shot::Petal, pos, polar(shift + j * tau / petals, 376), 72, 33, 7, col, 1, -1, 2);
     }
@@ -440,21 +491,19 @@ void Game::discharge(int w, Mount& mount, Enemy& target) {
                 if (!first)
                     continue;
                 auto* enemy = first;
-                int prev = -1;
+                array<int, 6> hit{};
                 Vec at = l ? enemy->p - Vec{66, 470} : pos;
                 for (int j = 0; enemy && j < 4 + r / 2; ++j) {
                     effect(Effect::Arc, at, enemy->p, 16, 6, c);
                     at = enemy->p;
+                    hit[j] = enemy->id;
                     hurtMob(*enemy, 29 * amp);
                     if (r >= 4 && !enemy->boss()) {
+                        enemy->stun = 15;
                         enemy->slow = 85;
                         enemy->v = {};
                     }
-                    auto* next = nearest(at, 222, enemy->id);
-                    if (next && next->id == prev)
-                        break;
-                    prev = enemy->id;
-                    enemy = next;
+                    enemy = nextLink(*this, at, 222, std::span(hit).first(j + 1));
                 }
                 if (r >= 2) {
                     effect(Effect::Arc, at, first->p, 16, 4, c);
@@ -534,14 +583,12 @@ void Game::discharge(int w, Mount& mount, Enemy& target) {
         case Flare: {
             mount.cooldown = 82;
             auto p = target.p + target.v * .35f;
+            // Only the main sun gets Daybreak. Secondary suns retain the rotating rays.
             danger(Hazard::Flare, p, {}, 17, 87, 114, 35 * amp, c, r);
             if (r >= 3)
-                danger(Hazard::Flare, pos - dir * 182, {}, 24, 74, 103, 29 * amp, c, r);
-            if (r >= 4)
-                for (int j = 0; j < 12; ++j)
-                    spawnShot(Shot::Petal, p, polar(j * tau / 12, 342), 45, 25 * amp, 8, c, r, -1, 2);
+                danger(Hazard::Flare, pos - dir * 182, {}, 24, 74, 103, 29 * amp, c, 2);
             if (r >= 5)
-                danger(Hazard::Flare, pos - steering * 75, {}, 32, 84, 98, 33 * amp, c, r);
+                danger(Hazard::Flare, pos - steering * 75, {}, 32, 84, 98, 33 * amp, c, 2);
             sfx(Sound::Beam);
             break;
         }
@@ -619,7 +666,7 @@ void Game::moveShots() {
                             spawnShot(Shot::Shrapnel, a.p, polar(tau * j / 6, 313), 25, a.damage * .52f, 6,
                                       a.color, 1);
                     if (r >= 5)
-                        danger(Hazard::Ember, a.p, {}, 1, 79, 42, a.damage * .22f, a.color);
+                        danger(Hazard::Ember, a.p, {}, 1, 79, 42, a.damage * .22f, a.color, 5);
                 } else {
                     hurtMob(m, a.damage);
                     if (a.type == Shot::Fireball && r >= 2)

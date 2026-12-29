@@ -9,6 +9,160 @@ void verify(bool condition, const char *message) {
     if (!condition)
         throw std::runtime_error(message);
 }
+void checkRerolls() {
+    for (int count = 0; count <= 3; ++count) {
+        Profile p;
+        if (count) {
+            p.marks = rerollCosts[count - 1];
+            verify(rerollLimit(p.marks - 1) == count - 1, "milestone off by one");
+        }
+        for (int seed = 1; seed <= 64; ++seed) {
+            Game g(seed, p, false);
+            g.begin(Salvo);
+            const int weapons = 1 + seed % bays;
+            for (int i = 1; i < weapons; ++i)
+                g.grant(i);
+            verify(g.rerolls == count && !g.reroll(), "rerolls outside draft");
+            g.prepareCards();
+            for (int n = count; n > 0; --n) {
+                const auto old = g.cards;
+                verify(g.reroll() && g.page == Page::Choice && g.rerolls == n - 1, "reroll debit");
+                array<bool, weaponCount> seen{};
+                for (auto card : old)
+                    seen[card.w] = true;
+                for (auto card : g.cards) {
+                    verify(card.w >= 0 && card.w < p.unlocked() && !seen[card.w], "replacement pool");
+                    seen[card.w] = true;
+                    verify(card.tier == g.mounts[card.w].rank + 1 && (weapons < bays || card.tier > 1),
+                           "invalid reroll rank or slot");
+                }
+                verify(g.tick == 0 && g.slotCount == weapons && g.profile.marks == p.marks, "free redraw");
+            }
+            const auto state = g.rng.s;
+            verify(!g.reroll() && g.rng.s == state, "exhausted draw changed RNG");
+            g.choose(1);
+            g.prepareCards();
+            verify(!g.reroll() && !g.rerolls, "no mid-run recharge");
+            g.choose(0);
+            g.end("Test");
+            g.begin();
+            verify(g.rerolls == rerollLimit(g.profile.marks), "refresh on replay");
+        }
+    }
+}
+void checkStrike() {
+    Game g(20);
+    g.begin();
+    g.mobs.clear();
+    g.framing = {115, -80};
+    const Vec mid = g.pos + g.framing;
+    for (int kind = 0; kind < swarmKinds; ++kind)
+        g.spawn(kind, mid + Vec{kind & 1 ? -639.f : 639.f, kind & 2 ? -359.f : 359.f});
+    g.spawn(0, mid + Vec{704, 0});
+    g.spawn(swarmKinds, mid + Vec{750, 0});
+    g.spawn(sovereign, mid);
+    g.spawn(ender, mid);
+    for (auto& m : g.mobs)
+        m.hp = (m.total = 1000) * .6f;
+    g.darts.push_back({mid, {}, 50, 5, 0, 0, 10});
+    for (int i = 1; i <= 5; ++i) {
+        g.loot.push_back({Item::Friend, g.pos, {}, 1, 0, false});
+        g.moveLoot();
+        verify(g.flight == (i == 5 ? 0 : -1), "rescue threshold");
+    }
+    for (int i = 1; i < strikeTick; ++i)
+        g.supportRun();
+    verify(g.mobs.front().live(), "premature strike");
+    g.supportRun();
+    g.processFallen();
+    verify(g.stats.kills == swarmKinds && g.loot.size() == swarmKinds && g.darts.empty(),
+           "strike scoring, drops or projectile clear");
+    for (int i = strikeTick; i < sortieTicks; ++i)
+        g.supportRun();
+    verify(g.mobs.size() == 4 && g.mobs[0].hp == 600 && g.mobs[1].hp == 450 &&
+           g.mobs[2].hp == 450 && g.mobs[3].hp == 600, "strike bounds, boss percentage or immunity");
+    g.mobs[2].hp = 100;
+    g.flight = strikeTick - 1;
+    g.supportRun();
+    g.processFallen();
+    verify(g.stats.crowned && g.mobs.size() == 1 && g.mobs.front().kind == ender, "airstrike victory");
+}
+void checkArsenal() {
+    for (int w = 0; w < weaponCount; ++w) {
+        for (int rank = 6; rank <= 14; ++rank) {
+            Game g(73);
+            g.begin(w);
+            g.mobs.clear();
+            g.fx.clear();
+            for (int j = 1; j < rank; ++j)
+                g.grant(w);
+            for (int j = 0; j < 4; ++j) {
+                g.spawn(0, {350.f + 48 * j, 0});
+                g.mobs.back().hp = 10000;
+            }
+            g.indexMobs();
+            g.fireWeapons();
+            auto shots = [&](Shot type) {
+                return std::count_if(g.shots.begin(), g.shots.end(), [=](auto& a) { return a.type == type; });
+            };
+            auto effects = [&](Effect type) {
+                return std::count_if(g.fx.begin(), g.fx.end(), [=](auto& a) { return a.type == type; });
+            };
+            auto fields = [&](Hazard type) {
+                return std::count_if(g.fields.begin(), g.fields.end(), [=](auto& f) { return f.type == type; });
+            };
+            verify(g.mounts[w].aux > 0 && g.mounts[w].bursts == 0, "independent special range");
+            const int missiles = w == Salvo ? 5 : 0;
+            const int petals = w == Vortex ? 14 : 0;
+            verify(shots(Shot::Missile) == missiles + (rank >= 9 ? 2 + (rank - 9) / 4 : 0), "Escort");
+            verify(shots(Shot::Petal) == petals + (rank >= 10 ? 6 + 2 * ((rank - 10) / 4) : 0), "Starburst");
+            verify(fields(Hazard::Mine) == (rank >= 7 ? 1 + (rank - 7) / 4 : 0), "Tripwire");
+            const int arcs = rank < 8 ? 0 : rank < 12 ? 3 : 4;
+            verify(effects(Effect::Arc) == arcs + (w == Circuit ? 5 : 0), "Flashover");
+            for (int j = 0; j < arcs; ++j)
+                verify(g.mobs[j].hp <= 9962 && std::any_of(g.fx.begin(), g.fx.end(), [&](auto& fx) {
+                    return fx.type == Effect::Arc && fx.b.x == g.mobs[j].p.x;
+                }), "lightning endpoint damage");
+            switch (w) {
+                case Nova: verify(fields(Hazard::Bomb) == 3, "Express mail"); break;
+                case Razor: verify(shots(Shot::Disc) == 6, "Saw ballet"); break;
+                case Lance: verify(effects(Effect::Beam) == 4, "Dead center"); break;
+                case Comet: verify(shots(Shot::Fireball) == 20, "Crush"); break;
+                case Beacon: verify(effects(Effect::Beam) == 3, "Standing ovation"); break;
+                case Hive: verify(shots(Shot::Wasp) == 7, "The ambush"); break;
+                case Flare: verify(fields(Hazard::Flare) == 6, "Sundial"); break;
+            }
+        }
+    }
+    Game g(112);
+    g.begin(Lance);
+    g.mobs.clear();
+    for (int i = 0; i < 7; ++i)
+        g.grant(Lance);
+    g.fireWeapons();
+    verify(g.fields.size() == 1 && g.fields[0].p.len() > 50 && !g.mounts[Lance].aux, "mine without targets");
+    g.spawn(0, g.fields[0].p);
+    g.indexMobs();
+    for (int i = 0; i < 14; ++i)
+        g.moveHazards();
+    verify(g.mobs[0].live(), "mine arming");
+    g.moveHazards();
+    verify(g.fields.empty() && !g.mobs[0].live(), "armed mine damage");
+
+    g.mobs.clear();
+    g.spawn(0, {65, 0});
+    g.grant(Salvo);
+    for (int j = 1; j < 7; ++j)
+        g.grant(Salvo);
+    g.indexMobs();
+    g.fireWeapons();
+    verify(!g.mobs[0].live() && g.fields.size() == 1, "later slot skipped after kill");
+    g.darts.push_back({{}, {}, 20, 6, 0, 0, 12});
+    g.beam({}, {123, 0}, 3, 2, 0, true);
+    const int hp = g.hp;
+    g.moveHazards();
+    verify(g.darts.empty() && g.hp == hp, "intercepted bullet damaged player");
+}
 void checkDeviceAudio(const string& assets) {
     // Feed the same mixer sequence to a variable-size audio device and to a
     // block renderer. No game updates happen during each two-second interval.
@@ -46,6 +200,9 @@ void checkDeviceAudio(const string& assets) {
 }
 int main(int argc, char **argv) {
     verify(argc >= 2, "missing assets");
+    checkRerolls();
+    checkStrike();
+    checkArsenal();
     checkDeviceAudio(argv[1]);
     Screen screen(true, false, 1280, 720, false);
     Draw draw(argv[1], false, screen.window);
@@ -140,6 +297,15 @@ int main(int argc, char **argv) {
     verify(g.page == Page::Choice && g.tick == t, "draft requires input");
     auto card = g.cards[2];
     show("cards");
+    g.profile.marks = 250;
+    g.rerolls = 3;
+    c.key(SDLK_r);
+    verify(g.page == Page::Choice && g.rerolls == 2 && g.tick == t, "R key");
+    c.mouse(rerollPad.mid(), true);
+    verify(g.page == Page::Choice && g.rerolls == 1, "click redraw");
+    wait(1);
+    show("reroll");
+    card = g.cards[2];
     c.key(SDLK_3);
     verify(g.page == Page::Combat && g.mounts[card.w].rank == card.tier, "key pick");
     g.prepareCards();
@@ -172,6 +338,7 @@ int main(int argc, char **argv) {
     tap(titleButtons[1].mid());
     tap(armoryBox(7).mid());
     verify(g.page == Page::Hangar && c.ui.hangar == 7, "touch armory");
+    show("armory");
     tap(backPad.mid());
     tap(titleButtons[2].mid());
     tap(guideBox(11).mid());
@@ -221,6 +388,11 @@ int main(int argc, char **argv) {
     tap(cardBox(2).mid());
     verify(g.page == Page::Choice && !c.ui.steering, "no accidental upgrade");
     wait(1);
+    tap(rerollPad.mid());
+    tap(rerollPad.mid());
+    verify(g.rerolls == 2 && g.page == Page::Choice, "one charge per touch redraw");
+    wait(1);
+    show("touch-reroll");
     tap(cardBox(2).mid());
     verify(g.page == Page::Combat, "touch upgrade");
     g.end("Silk Scout");
@@ -232,5 +404,19 @@ int main(int argc, char **argv) {
     verify(c.ui.paused, "confirm leaving a run");
     tap({460, 540});
     verify(g.page == Page::Title && !c.ui.paused, "return to title");
+    c.ui.touch = false;
+    g.begin();
+    g.mobs.clear();
+    g.bannerTtl = 0;
+    g.spawn(3, {135, 56});
+    g.spawn(3, {238, -22});
+    g.spawn(3, {391, 50});
+    g.indexMobs();
+    g.grant(Circuit);
+    while (g.mounts[Circuit].rank < 8)
+        g.grant(Circuit);
+    g.fireWeapons();
+    g.tick += 3;
+    show("augments");
     std::puts("Player checks passed.");
 }
