@@ -1,6 +1,6 @@
 # Mothfall Player Edition changelog
 
-## Unreleased · 1.1.0
+## 1.1.0 · Banana Juju and the Assist update
 ### Assists
 
 - Watch for a pulsing gold rescue arrow. Defeating enemies can reveal two or three rescue opportunities during a full run. Follow the arrow to the captives and touch them within 50 seconds.
