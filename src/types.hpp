@@ -124,7 +124,7 @@ constexpr int swarmKinds = 12, bosses = 6, sovereign = swarmKinds + 4, ender = s
 constexpr int enemyKinds = swarmKinds + bosses;
 enum Weapon { Salvo, Nova, Razor, Circuit, Lance, Comet, Beacon, Vortex, Hive, Flare, weaponCount };
 constexpr int bays = 6;
-enum class Page { Title, Combat, Choice, Results, Hangar, FieldGuide };
+enum class Page { Title, Combat, Choice, Results, Hangar, FieldGuide, Assists };
 enum class Effect { Pop, Sparks, Rocket, Arc, Beam, Ring, Pulse, Trail, Streak, Blast, Warp, Ping, NovaRing };
 enum class Shot { Missile, Needle, Disc, Fireball, Petal, Satellite, Wasp, Shrapnel };
 enum class Hazard { Aim, Mine, Bomb, Acid, Well, Flare, Ember, Rift };
@@ -186,7 +186,7 @@ inline int rerollLimit(int cinders) {
 struct Profile {
     int runs = 0, best = 0, bestTime = 0, marks = 0, crowns = 0;
     u64 kills = 0, saved = 0;
-    u32 discovered = 0;
+    u32 discovered = 0, assists = 0;
     array<int, weaponCount> mastery{};
     int rank() const {
         int x = 0;
@@ -211,6 +211,8 @@ struct Enemy {
     int stun = 0;
     Vec p{}, v{}, aim{};
     float hp = 0, total = 0, phase = 0, slow = 0;
+    bool assisted = false;
+    int lastPunch = -1;
     bool boss() const { return kind >= swarmKinds; }
     const EnemySpec& spec() const { return species[kind]; }
     float rad() const { return spec().radius; }

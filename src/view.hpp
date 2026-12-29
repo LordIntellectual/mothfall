@@ -16,7 +16,7 @@ struct Options : Preferences {
     Vec stickCenter() const { return steering ? anchor : Vec{swapped ? 1120.f : 160.f, 510}; }
     bool paused = false, muted = false, quiet = false, reduced = false;
     bool showStats = false, saveWarning = false;
-    int index = 0, guide = 0, hangar = 0, setting = 0;
+    int index = 0, guide = 0, hangar = 0, partner = 0, setting = 0;
     int activity = 0, confirm = 0, mouseTtl = 0;
     int volume = 65;
     float fps = 60, cost = 0;
@@ -73,6 +73,10 @@ struct View {
     const char* modeLabel() const;
     void hangar();
     void fieldGuide();
+    void assistMenu();
+    void assistGround();
+    void assistSprites();
+    void assistOverlay();
     void hud();
     void dashGauge(Vec p, bool large);
     void draft();
@@ -84,8 +88,10 @@ struct View {
 };
 constexpr Ink white = 0xfff7e7, gold = 0xffc34c, red = 0xff414e, aqua = 0x50eddc, ice = 0x7de7ff,
               muted = 0x9aafca, ink = 0x080f21, blue = 0x3778d7, orange = 0xff7833;
-inline constexpr array<Box, 3> titleButtons = {Box{67, 346, 365, 64}, Box{67, 425, 325, 51},
-                                               Box{67, 486, 325, 51}};
+inline constexpr array<Box, 4> titleButtons = {Box{67, 330, 365, 64}, Box{67, 404, 325, 48},
+                                               Box{67, 461, 325, 48}, Box{67, 518, 325, 48}};
+inline constexpr Box assistTry{870, 610, 333, 69}, assistBack{67, 610, 190, 69};
+inline constexpr Box assistPrev{866, 70, 78, 66}, assistNext{1126, 70, 78, 66};
 inline constexpr Box rerollPad{488, 592, 304, 62};
 inline Box cardBox(int i) {
     return {125.f + 350 * i, 187, 330, 368};

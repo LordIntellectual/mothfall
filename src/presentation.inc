@@ -3,7 +3,7 @@ void View::launchBadge(float x, float y, float w, float h) {
     d.text(ui.touch ? "TAP" : "ENTER", x + w - 24, y + h * .5f, 15, ui.index ? muted : ink, Mono, Right, 1);
 }
 void View::titleHint() {
-    d.shadowText("PLAYER ONE", 94, 565, 13, aqua, Mono, Left, 1.4f);
+    d.shadowText("PLAYER ONE", 94, 587, 13, aqua, Mono, Left, 1.4f);
     if (ui.touch) {
         d.shadowText(ui.swapped ? "Drag on the right to move" : "Drag on the left to move",
                      294, 675, 19, white, Bold);

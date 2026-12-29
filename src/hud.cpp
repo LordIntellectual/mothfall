@@ -136,8 +136,8 @@ void View::logo(float x, float y, float scale) {
 void View::title() {
     logo(53, 175, 1.f);
     d.shadowText("AFTER DARK   /   SURVIVAL ARCADE", 288, 308, 14, Ink(0xf9cca9), Mono, Center, 2.5f);
-    const char* labels[] = {"LAUNCH RUN", "ARMORY", "FIELD GUIDE"};
-    for (int i = 0; i < 3; ++i) {
+    const char* labels[] = {"LAUNCH RUN", "ARMORY", "FIELD GUIDE", "ASSISTS"};
+    for (int i = 0; i < int(titleButtons.size()); ++i) {
         auto [x, y, w, h] = titleButtons[i];
         bool on = ui.index == i;
         Ink bg = i == 0 ? gold : Ink(0x132447, .88f);
@@ -165,10 +165,10 @@ void View::title() {
                 d.line({x + w - 33 + 9 * k, y + h - 13}, {x + w - 26 + 9 * k, y + 13}, 3, fg.fade(.27f));
     }
     float blink = .64f + .36f * std::cos(real * 4.4f);
-    d.glow({80, 565}, 23, aqua.fade(blink * .6f));
-    d.diamond({80, 565}, 4.4f, aqua.fade(blink));
+    d.glow({80, 587}, 23, aqua.fade(blink * .6f));
+    d.diamond({80, 587}, 4.4f, aqua.fade(blink));
     titleHint();
-    d.shadowText(fmt("SORTIE  %03d", game.profile.runs + 1), 304, 565, 13, muted, Mono, Left, 1.f);
+    d.shadowText(fmt("SORTIE  %03d", game.profile.runs + 1), 304, 587, 13, muted, Mono, Left, 1.f);
     if (game.profile.nextMoon())
         d.shadowText("BLOOD MOON   /   +25% CINDERS", 72, 609, 16, 0xff7183, Mono, Left, 1.45f);
     if (ui.touch)
@@ -559,7 +559,7 @@ void View::touchControls() {
     dashGauge(ui.dashCenter(), true);
 }
 void View::overlay() {
-    if (ui.touch && !ui.paused && (game.page == Page::Combat || game.page == Page::Choice))
+    if (ui.touch && !ui.paused && game.assist.phase != RescuePhase::Banner && (game.page == Page::Combat || game.page == Page::Choice))
         touchControls();
     if (ui.paused) {
         d.block(0, 0, width, height, Ink(0x020618, .74f));

@@ -22,7 +22,7 @@ struct Controller {
         if (i == 0)
             g.begin();
         else {
-            g.page = i == 1 ? Page::Hangar : Page::FieldGuide;
+            g.page = i == 1 ? Page::Hangar : i == 2 ? Page::FieldGuide : Page::Assists;
         }
         audio.play(i == 0 ? Sound::Launch : Sound::Select, frames);
     }
@@ -99,7 +99,7 @@ struct Controller {
         }
         if (k == SDLK_ESCAPE || k == SDLK_p || k == SDLK_AC_BACK) {
             release();
-            if ((g.page == Page::Hangar || g.page == Page::FieldGuide) && !ui.paused) {
+            if ((g.page == Page::Hangar || g.page == Page::FieldGuide || g.page == Page::Assists) && !ui.paused) {
                 back();
                 return;
             }
@@ -121,11 +121,15 @@ struct Controller {
         }
         if (g.page == Page::Title) {
             if (dy) {
-                ui.index = (ui.index + dy + 3) % 3;
+                ui.index = (ui.index + dy + 4) % 4;
                 audio.play(Sound::Tap, frames);
             }
             if (enter || k == SDLK_SPACE)
                 changePage(ui.index);
+        } else if (g.page == Page::Assists) {
+            ui.partner = (ui.partner + dx + dy + assistCount * 2) % assistCount;
+            if (enter || k == SDLK_SPACE)
+                g.rehearse(ui.partner);
         } else if (g.page == Page::Hangar || g.page == Page::FieldGuide) {
             if (enter) {
                 back();
@@ -177,7 +181,7 @@ struct Controller {
                         option(i == 1 ? (p.x < 640 ? -1 : 1) : 0);
                 }
         } else if (g.page == Page::Title) {
-            for (int i = 0; i < 3; ++i)
+            for (int i = 0; i < int(titleButtons.size()); ++i)
                 if (titleButtons[i].has(p)) {
                     if (ui.index != i)
                         audio.play(Sound::Tap, frames);
@@ -201,6 +205,13 @@ struct Controller {
                 changePage(0);
             else if ((ui.touch ? titlePad : Box{246, 624, 165, 45}).has(p))
                 back();
+        } else if (g.page == Page::Assists && click) {
+            if (assistTry.has(p))
+                g.rehearse(ui.partner);
+            else if (assistBack.has(p))
+                back();
+            else if (assistNext.has(p) || assistPrev.has(p))
+                ui.partner = (ui.partner + (assistNext.has(p) ? 1 : -1) + assistCount) % assistCount;
         } else if ((g.page == Page::Hangar || g.page == Page::FieldGuide) && click &&
                    (ui.touch ? backPad : Box{241, 642, 120, 45}).has(p)) {
             back();

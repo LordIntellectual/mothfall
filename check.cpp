@@ -9,6 +9,93 @@ void verify(bool condition, const char *message) {
     if (!condition)
         throw std::runtime_error(message);
 }
+void checkAssists() {
+    using Phase = RescuePhase;
+    Game g(120, {}, false);
+    int writes = 0;
+    g.onSave = [&](const Profile& p) {
+        verify(p.assists == 1 && p.runs == 0, "rescue discovery save");
+        ++writes;
+    };
+    g.begin(Salvo);
+    g.mobs.clear();
+    auto& a = g.assist;
+    a.change(Phase::Captive);
+    a.captive = g.pos;
+    g.assistEncounter();
+    verify(a.phase == Phase::Banner && writes == 1, "touch activates assist");
+    g.dashCD = 50;
+    for (int i = 0; i < cutInTicks; ++i)
+        g.stepFrame({{1, 0}, true});
+    verify(g.tick == 0 && g.dashCD == 50 && a.phase == Phase::Active && a.remaining == 1800,
+           "cut-in must freeze simulation");
+    auto dart = [&](Vec p) { g.darts.push_back({p, {}, 99, 4, 0, 0, 10}); };
+    auto step = [&] { ++g.tick; g.assistCombat(); };
+    step();
+    while (a.age < jumpTicks)
+        step();
+    g.spawn(7, a.landing);
+    g.spawn(swarmKinds, a.landing);
+    g.spawn(ender, a.landing);
+    g.spawn(0, a.landing + Vec{190, 0});
+    dart(a.landing);
+    dart(a.landing + Vec{190, 0});
+    step();
+    verify(!g.mobs[0].live() && g.mobs[3].live() && g.darts.size() == 1 &&
+           std::abs(g.mobs[1].hp - .92f * g.mobs[1].total) < .01f && g.mobs[2].hp == g.mobs[2].total,
+           "blue landing circle and boss health");
+    g.processFallen();
+    verify(g.stats.kills == 1 && g.darts.size() == 1, "burner death suppression");
+    g.mobs.clear();
+    g.darts.clear();
+    Vec lane = mix(a.rear, a.fist, .6f);
+    g.spawn(1, lane);
+    g.spawn(swarmKinds, lane);
+    dart(lane);
+    while (a.age < chargeTicks)
+        step();
+    verify(g.mobs[0].live() && g.darts.size() == 1, "charge telegraph harmless");
+    while (a.age < chargeTicks + slideTicks)
+        step();
+    verify(!g.mobs[0].live() && g.mobs[1].total - g.mobs[1].hp == 450 && g.darts.empty(),
+           "swept punch hits once");
+    g.mobs.clear();
+    for (int i = a.age; i < 30 * hz; ++i)
+        step();
+    verify(a.phase == Phase::Extract && a.gifts == 0, "vine departure");
+    for (int i = 0; i < vineTicks; ++i)
+        step();
+    verify(a.phase == Phase::Idle && a.gifts == 1 && g.slotCount == 1 && g.hp == g.maxHp,
+           "reward independent of weapon slots");
+    step();
+    while (a.fruit.age < bounceTicks - 1)
+        step();
+    g.spawn(0, a.fruit.end);
+    g.spawn(swarmKinds, a.fruit.end);
+    dart(a.fruit.end);
+    step();
+    verify(!g.mobs.front().live() && g.darts.empty() && g.mobs[1].total - g.mobs[1].hp == 220,
+           "bunch blast");
+    while (a.fruit.age < bounceTicks + scatterTicks - 1)
+        step();
+    Vec tip = a.fruit.banana(1);
+    g.spawn(3, tip);
+    g.spawn(swarmKinds, tip);
+    dart(tip);
+    step();
+    verify(!g.mobs[2].live() && g.darts.empty() && g.mobs[3].total - g.mobs[3].hp == 78,
+           "ring blast");
+    a.change(Phase::Captive);
+    g.assistEncounter();
+    verify(writes == 1 && a.phase == Phase::Banner, "repeat discovery");
+    a.change(Phase::Extract);
+    for (int i = 0; i < vineTicks; ++i)
+        step();
+    verify(a.gifts == 1, "repeat rescue must not stack");
+    g.page = Page::Results;
+    g.begin();
+    verify(!g.assist.gifts && g.profile.assists == 1, "only discovery persists");
+}
 void checkRerolls() {
     for (int count = 0; count <= 3; ++count) {
         Profile p;
@@ -200,6 +287,7 @@ void checkDeviceAudio(const string& assets) {
 }
 int main(int argc, char **argv) {
     verify(argc >= 2, "missing assets");
+    checkAssists();
     checkRerolls();
     checkStrike();
     checkArsenal();
@@ -335,6 +423,17 @@ int main(int argc, char **argv) {
         c.finger(SDL_FINGERDOWN, 1, p);
         c.finger(SDL_FINGERUP, 1, p);
     };
+    tap(titleButtons[3].mid());
+    verify(g.page == Page::Assists, "touch assist roster");
+    tap(assistTry.mid());
+    verify(g.page == Page::Combat && g.assist.practice, "touch practice");
+    const auto before = g.profile;
+    g.pos = g.assist.captive;
+    for (int i = 0; i < 3000 && g.page == Page::Combat; ++i)
+        g.stepFrame();
+    verify(g.page == Page::Assists && before.assists == g.profile.assists &&
+           before.runs == g.profile.runs && before.marks == g.profile.marks, "practice isolation");
+    tap(assistBack.mid());
     tap(titleButtons[1].mid());
     tap(armoryBox(7).mid());
     verify(g.page == Page::Hangar && c.ui.hangar == 7, "touch armory");

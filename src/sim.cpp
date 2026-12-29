@@ -86,6 +86,8 @@ void Game::begin(int weapon) {
     }
     nextBoss = 150 * hz;
     nextRescue = hz * 13;
+    assist.rng.s = hash32(seed ^ 0xbaa4a);
+    assist.budget = 2 + assist.rng.n(2);
     startMotion();
     if (bloodMoon)
         notice("BLOOD MOON", string(blueprints[w].name) + "   /   +25% CINDERS", 0xff6879, 204);
@@ -181,7 +183,7 @@ void Game::heal(int n) {
     hp = min(maxHp, hp + n);
 }
 void Game::takeDamage(int amount, const char* source) {
-    if (immune > 0 || hp <= 0 || dash > 0)
+    if (assist.practice || immune > 0 || hp <= 0 || dash > 0)
         return;
     int guard = min(amount, shield);
     shield -= guard;
@@ -227,6 +229,8 @@ void Game::end(string why) {
 void Game::startFinal(bool beaten) {
     if (finalAge >= 0)
         return;
+    if (assist.phase == RescuePhase::Captive)
+        assist.change(RescuePhase::Idle);
     finalAge = 0;
     stats.crowned = beaten;
     flight = -1;
@@ -249,6 +253,10 @@ void Game::stepFrame(Input in) {
     cues.clear();
     if (page != Page::Combat) {
         menuTick();
+        return;
+    }
+    if (assist.phase == RescuePhase::Banner) {
+        assistBannerTick();
         return;
     }
     ++tick;
@@ -296,6 +304,7 @@ void Game::stepFrame(Input in) {
     }
     framing = mix(framing, goal, .063f);
     indexMobs();
+    assistCombat();
     fireWeapons();
     moveShots();
     moveHazards();
@@ -305,7 +314,11 @@ void Game::stepFrame(Input in) {
         end(fate);
         return;
     }
-    if (stats.xp >= required() && finalAge < 0) {
+    if (finalAge < 0)
+        assistEncounter();
+    if (page != Page::Combat || assist.phase == RescuePhase::Banner)
+        return;
+    if (!assist.practice && stats.xp >= required() && finalAge < 0) {
         stats.xp -= required();
         ++stats.level;
         prepareCards();

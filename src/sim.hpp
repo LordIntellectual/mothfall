@@ -1,10 +1,16 @@
 // SPDX-License-Identifier: MPL-2.0
 #pragma once
 #include "types.hpp"
+#include "assists.hpp"
 
 namespace mf {
 // A single writer owns the simulation. Render and sound only observe it.
 struct Game {
+    Assist assist;
+    void rehearse(int index);
+    void assistEncounter();
+    void assistCombat();
+    void assistBannerTick();
     Profile profile;
     Totals stats;
     Page page = Page::Title;

@@ -251,7 +251,7 @@ flat in int sheet;
 in vec2 fx;
 out vec4 frag;
 uniform sampler2D art[)GLSL" +
-         std::to_string(ArtCount) + R"GLSL(];
+         std::to_string(samplerCount) + R"GLSL(];
 void main(){
     vec4 base=vec4(1);
     if(sheet==-2){
@@ -262,7 +262,7 @@ void main(){
     }else if(sheet>=0){
         switch(sheet){
 )GLSL";
-    for (int i = 0; i < ArtCount; ++i)
+    for (int i = 0; i < samplerCount; ++i)
         s += fmt("case %d:base=texture(art[%d],uv);break;\n", i, i);
     return s + R"GLSL(
         }
@@ -439,9 +439,10 @@ struct Draw::Impl {
         const char* path[] = {"key-art",        "nightfire", "swarm", "cryptids",
                               "heat-seekers",   "arsenal",   "deck",  "burst",
                               "deck-props",     "portraits", "city",  nullptr,
-                              "nightfire-turn", "sectors",   "crown", "interceptor"};
+                              "nightfire-turn", "sectors",   "crown", "interceptor",
+                              "juju-banner", "juju-team", "juju-loot"};
         static_assert(std::size(path) == ArtCount);
-        static_assert(ArtCount <= 16, "OpenGL 3.3 guarantees 16 fragment texture units");
+        static_assert(samplerCount <= 16, "OpenGL 3.3 guarantees 16 fragment texture units");
         glGenTextures(ArtCount, textures.data());
         for (int i = 0; i < ArtCount; ++i) {
             if (!path[i])
@@ -485,7 +486,7 @@ struct Draw::Impl {
         glow = linkGL(screenVS, glowFS);
         post = linkGL(screenVS, compositeFS);
         glUseProgram(program);
-        for (int i = 0; i < ArtCount; ++i)
+        for (int i = 0; i < samplerCount; ++i)
             glUniform1i(glGetUniformLocation(program, fmt("art[%d]", i).c_str()), i);
         glUseProgram(post);
         glUniform1i(glGetUniformLocation(post, "bloom"), 1);
@@ -518,7 +519,15 @@ struct Draw::Impl {
         glDeleteProgram(glow);
         glDeleteProgram(post);
     }
+    int lastArt = Interceptor;
     void push(Vec p, float u, float v, Ink ink, int tex, float add, float flash) {
+        if (tex >= Interceptor) {
+            if (tex != lastArt) {
+                flush();
+                lastArt = tex;
+            }
+            tex = Interceptor;
+        }
         list.push_back({p, {u, v}, ink, float(tex), add, flash});
     }
     void flush() {
@@ -526,9 +535,9 @@ struct Draw::Impl {
             return;
         glUseProgram(program);
         glUniform2f(glGetUniformLocation(program, "projection"), yScale, yOffset);
-        for (int i = 0; i < ArtCount; ++i) {
+        for (int i = 0; i < samplerCount; ++i) {
             glActiveTexture(GL_TEXTURE0 + i);
-            glBindTexture(GL_TEXTURE_2D, textures[i]);
+            glBindTexture(GL_TEXTURE_2D, textures[i == Interceptor ? lastArt : i]);
         }
         glActiveTexture(GL_TEXTURE0);
         glEnable(GL_BLEND);

@@ -21,7 +21,7 @@ else()
 endif()
 add_compile_options(-Wall -Wextra -Wpedantic -Wshadow)
 add_library(core STATIC src/sim.cpp src/director.cpp src/arsenal.cpp src/profile.cpp
-            src/play.cpp src/world.cpp src/hud.cpp src/gfx.cpp src/audio.cpp)
+            src/play.cpp src/world.cpp src/hud.cpp src/gfx.cpp src/audio.cpp src/assists.cpp src/assist_view.cpp)
 target_compile_definitions(core PRIVATE MOTHFALL_MUSIC)
 target_include_directories(core PUBLIC src)
 if(ANDROID)

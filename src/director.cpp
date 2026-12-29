@@ -481,7 +481,7 @@ void Game::processFallen() {
             shield = min(36, shield + 6);
             shock = 19;
         } else {
-            if (m.kind == 7 && flight != strikeTick)
+            if (m.kind == 7 && !m.assisted && flight != strikeTick)
                 fan(m.p, polar(m.phase), 7, tau, 102, 0xff5933, 0, 6);
             int amount = 1 + int(m.kind == 11 || m.kind == 7 || m.kind == 3) + 3 * int(rng.n(25) == 0);
             auto type = Item::Crystal;

@@ -40,8 +40,11 @@ enum Texture : int {
     Sectors,
     Crown,
     Interceptor,
+    JujuBanner, JujuTeam, JujuLoot,
     ArtCount
 };
+// The last hardware sampler is shared by infrequently used atlases.
+constexpr int samplerCount = Interceptor + 1;
 enum Face : int { Heavy, Bold, Mono };
 enum Align { Left, Center, Right };
 struct Sprite {

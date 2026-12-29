@@ -23,6 +23,9 @@ assets/art/deck-props.png
 assets/art/deck.png
 assets/art/heat-seekers.png
 assets/art/interceptor.png
+assets/art/juju-banner.png
+assets/art/juju-loot.png
+assets/art/juju-team.png
 assets/art/key-art.png
 assets/art/nightfire-turn.png
 assets/art/nightfire.png

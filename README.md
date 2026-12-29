@@ -31,7 +31,9 @@ All editions run offline. Desktop builds need OpenGL 3.3 or newer. GitHub's auto
 | Fullscreen | F11 |
 | Mute | M |
 
-Weapons fire automatically. Collect blue crystals to level up. The fight pauses until you choose an upgrade. Every fifth rescue clears visible moths and enemy bullets and hits each vulnerable boss for 15% of its maximum health. Bank 20, 100 and 250 Cinders for up to three rerolls per run. Completed runs earn Cinders for permanent Armory unlocks. See [the play guide](PLAY.txt) for more controls.
+Weapons fire automatically. Collect blue crystals to level up. The fight pauses until you choose an upgrade. Every fifth Heat Seeker rescue clears visible moths and enemy bullets and hits each vulnerable boss for 15% of its maximum health. Bank 20, 100 and 250 Cinders for up to three rerolls per run. Completed runs earn Cinders for permanent Armory unlocks. See [the play guide](PLAY.txt) for more controls.
+
+Follow the gold arrow to rescue a guest team. Touch the captives for 30 seconds of help and a special item that lasts for the rest of the run. Open **Assists** on the title screen to check your discoveries. **Try assist** lets you practise without changing your save.
 
 Read the [changelog](CHANGELOG.md) for changes by version.
 

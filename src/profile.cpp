@@ -52,6 +52,8 @@ string encode(const Profile& p) {
       << p.kills << " " << p.saved << " " << p.discovered;
     for (int v : p.mastery)
         s << " " << v;
+    if (p.assists)
+        s << " A1 " << p.assists;
     return s.str() + "\n";
 }
 bool parse(const string& path, Profile& target) {
@@ -73,6 +75,8 @@ bool parse(const string& path, Profile& target) {
     for (int& v : p.mastery)
         if (!(s >> v) || v < 0 || v > 100000)
             return false;
+    if (s >> tag && (tag != "A1" || !(s >> p.assists)))
+        return false;
     if (p.runs < 0 || p.runs > 100000000 || p.best < 0 || p.bestTime < 0 || p.bestTime > 2160 ||
         p.marks < 0 || p.marks > 2000000000 || p.crowns < 0 || p.crowns > p.runs ||
         p.discovered >= (1u << enemyKinds) || encode(p) != line)

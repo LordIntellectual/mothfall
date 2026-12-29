@@ -1,0 +1,231 @@
+// SPDX-License-Identifier: MPL-2.0
+#include "view.hpp"
+
+namespace mf {
+namespace {
+using Phase = RescuePhase;
+constexpr Ink sun = 0xffdc36, sea = 0x38aeff;
+constexpr Sprite team(float x, float y, float w, float h) {
+    return {JujuTeam, {x / 720, y / 480, w / 720, h / 480}};
+}
+constexpr Sprite loot(float x, float y, float w, float h) {
+    return {JujuLoot, {x / 720, y / 360, w / 720, h / 360}};
+}
+constexpr Sprite ready = team(28, 10, 170, 230), jump = team(242, 1, 186, 205), land = team(493, 9, 184, 234);
+constexpr Sprite guard = team(18, 244, 175, 231), wind = team(221, 269, 215, 207),
+                 punch = team(448, 269, 270, 206);
+constexpr Sprite bound = loot(2, 3, 432, 353), flower = loot(436, 3, 220, 175);
+constexpr Sprite bunch = loot(424, 180, 172, 166), banana = loot(598, 194, 122, 150);
+
+void banner(Draw& d, const AssistSpec& spec, float x, float y, float slide) {
+    Ink c(spec.color);
+    d.block(x - 24, y - 10, 1330, 320, ink);
+    d.block(x - 24, y - 5, 1330, 310, c);
+    d.gradient(x + 600, y, 700, 300, c, 0xffab16, true);
+    d.sprite({JujuBanner}, {x + 360, y + 150}, 720, 300);
+    d.quad({x + 719, y}, {x + 793, y}, {x + 726, y + 300}, {x + 637, y + 300}, c);
+    for (int i = 0; i < 4; ++i) {
+        float xx = x + 654 + i * 12;
+        d.line({xx + 82, y}, {xx, y + 300}, i == 0 ? 10 : 4, ink);
+    }
+    for (int i = 0; i < 12; ++i) {
+        float xx = x + 1192 + i * 28;
+        d.line({xx + 82, y}, {xx, y + 300}, 13, ink.fade(.12f));
+    }
+    d.cut(x + 789, y + 43, 326, 44, 3, ink, 13);
+    d.text("ASSIST ACTIVATED", x + 814, y + 65, 23, c, Heavy, Left, 3, 284);
+    d.text(spec.name, x + 765, y + 143, 77, ink, Heavy, Left, -1, 471);
+    d.line({x + 751, y + 189}, {x + 1227, y + 189}, 3, ink);
+    d.text(spec.subtitle, x + 748, y + 226, 30, ink, Bold, Left, 0, 480);
+    for (int i = 0; i < 7; ++i) {
+        float xx = x + 756 + i * 26 + slide * 26;
+        d.line({xx, y + 264}, {xx - 8, y + 282}, 12, ink.fade(.68f - i * .09f));
+    }
+}
+void vine(Draw& d, Vec grip, float bend) {
+    Vec p = grip;
+    for (int i = 1; i <= 27; ++i) {
+        Vec q = grip + Vec{float(i) * bend + 9 * std::sin(i * .45f), -30.f * i};
+        d.line(p, q, 9, 0x10301c);
+        d.line(p, q, 5, 0x6dcd36);
+        if (i % 2) {
+            Vec side = {i % 4 == 1 ? 22.f : -22.f, -17};
+            d.quad(q, q + Vec{0, -15}, q + side, q + Vec{side.x * .6f, 0}, 0x9beb3d);
+        }
+        p = q;
+    }
+}
+} // namespace
+
+void View::assistMenu() {
+    auto& spec = assistRoster[ui.partner];
+    bool unlocked = (game.profile.assists & spec.bit) != 0;
+    d.block(0, 0, width, height, Ink(0x04091c, .88f));
+    d.text("ASSISTS", 66, 98, 55, white, Heavy, Left, 2);
+    d.cut(340, 77, 305, 39, 6, unlocked ? aqua : sun, 8);
+    d.text(unlocked ? "RESCUED" : "AWAITING RESCUE", 491, 96, 19, ink, Mono, Center, 2);
+    d.text(fmt("%02d  /  %02d", ui.partner + 1, assistCount), 1035, 101, 23, white, Mono, Center, 2);
+    if (assistCount > 1) {
+        d.text("<", assistPrev.mid().x, 103, 42, sun, Heavy, Center);
+        d.text(">", assistNext.mid().x, 103, 42, sun, Heavy, Center);
+    }
+    d.block(67, 168, 1146, 392, Ink(0x101d34, .93f));
+    d.block(67, 168, 1146, 4, sun);
+    d.sprite({JujuBanner}, {379, 302}, 624, 260);
+    d.text(spec.name, 91, 476, 49, white, Heavy);
+    d.text(spec.subtitle, 92, 525, 25, sun);
+    d.text(fmt("TEAM ATTACK   /   %ds", spec.duration / hz), 727, 208, 20, sun, Mono, Left, 2);
+    d.wrapped(spec.moves, 727, 251, 21, 29, 451, white);
+    d.block(727, 358, 450, 2, muted.fade(.4f));
+    d.sprite(flower, {759, 403}, 62, 49);
+    d.text(spec.gift, 810, 400, 30, white, Heavy);
+    d.wrapped(spec.perk, 727, 451, 20, 27, 451, white);
+    d.text("RUN ITEM   /   NO BAY REQUIRED", 727, 534, 15, aqua, Mono, Left, 1.35f);
+    auto button = [&](Box b, const char* label, Ink bg, Ink fg) {
+        d.cut(b.x, b.y, b.w, b.h, 10, bg, 8);
+        d.text(label, b.mid().x, b.mid().y, 22, fg, Heavy, Center, 1.5f);
+    };
+    button(assistBack, "BACK", 0x213353, white);
+    button(assistTry, "TRY ASSIST", sun, ink);
+    d.text(unlocked ? "Rescued. Watch for their next signal."
+                    : "Touch the pair during a run to unlock this entry.",
+           300, 630, 19, white);
+    d.text("Practice leaves your save untouched.", 300, 660, 18, aqua);
+}
+void View::assistGround() {
+    const Assist& a = game.assist;
+    if (a.phase == Phase::Captive) {
+        Vec q = at(a.captive);
+        d.glow(q, 100, sun.fade(.66f));
+        d.ring(q, 53, 3, sun, 1, 0, .6f);
+    }
+    if (a.phase != Phase::Active || !a.age)
+        return;
+    int j = (a.age - 1) % leapPeriod, p = (a.age - 1) % punchPeriod;
+    if (j <= jumpTicks) {
+        Vec q = at(a.landing);
+        d.disk(q, slamRadius, Ink(0x116dfb, .27f));
+        d.ring(q, slamRadius, 5, sea);
+        d.ring(q, slamRadius - 6, 2, ice);
+        d.ring(q, slamRadius, 6, white, float(j) / jumpTicks);
+        target(q, 30, sea, t * 2);
+    }
+    if (p < chargeTicks + slideTicks) {
+        Vec u = (a.fist - a.rear).unit(), v = u.perp() * punchRadius;
+        Vec start = at(a.rear), end = at(a.fist);
+        d.line(start, end, punchRadius * 2, sun.fade(p < chargeTicks ? .13f : .38f));
+        for (float side : {-1.f, 1.f})
+            d.line(start + v * side, end + v * side, 3, sun.fade(.78f));
+        for (int i = 1; i <= 4; ++i) {
+            Vec q = mix(start, end, i * .21f);
+            Ink col = sun.fade(p > i * 11 ? .9f : .32f);
+            d.line(q - u * 17 + v * .34f, q, 5, col);
+            d.line(q - u * 17 - v * .34f, q, 5, col);
+        }
+    }
+}
+void View::assistSprites() {
+    const Assist& a = game.assist;
+    if (a.phase == Phase::Captive || a.phase == Phase::Banner) {
+        d.sprite(bound, at(a.captive) - Vec{0, 27}, 106, 87);
+    } else if (a.phase == Phase::Active || a.phase == Phase::Extract) {
+        int j = max(0, a.age - 1) % leapPeriod, p = max(0, a.age - 1) % punchPeriod;
+        Vec q = at(a.juju), b = at(a.boxer);
+        float f = a.fist.x < a.rear.x ? -1 : 1, side = a.landing.x < a.launch.x ? -1 : 1;
+        if (a.phase == Phase::Extract) {
+            float u = float(a.age) / vineTicks;
+            Vec sweep = {std::sin(u * pi) * -96 + 670 * u * u, -850 * u * u};
+            q = mix(q, at(game.pos) + Vec{-48, 0}, smooth(u * 3)) + sweep;
+            b = mix(b, at(game.pos) + Vec{48, 0}, smooth(u * 3)) + sweep;
+            vine(d, q + Vec{25, -61}, 9 - 22 * u);
+            vine(d, b + Vec{23, -47}, 9 - 22 * u);
+            d.sprite(jump, q - Vec{0, 35}, 63, 70, .15f - u * .5f);
+            d.sprite(guard, b - Vec{0, 39}, 68, 89, .15f - u * .5f);
+        } else {
+            float tilt = clamp((a.fist - a.rear).unit().y, -.92f, .92f) * f;
+            float h = j < jumpTicks ? 4 * (float(j) / jumpTicks) * (1 - float(j) / jumpTicks) : 0;
+            d.disk(q, 27 - 10 * h, ink.fade(.65f), .36f);
+            d.disk(b, 34, ink.fade(.65f), .36f);
+            if (j < jumpTicks)
+                d.sprite(jump, q - Vec{0, 34 + 132 * h}, 64 * side, 71,
+                         side * (j / float(jumpTicks) - .5f) * .42f);
+            else if (j < jumpTicks + 17)
+                d.sprite(land, q - Vec{0, 29}, 51 * side, 64, 0, {}, .45f * sat(1 - (j - jumpTicks) * .13f));
+            else
+                d.sprite(ready, q - Vec{0, 34}, 54 * side, 73);
+            if (p < chargeTicks) {
+                float charge = float(p) / chargeTicks;
+                Vec fist = b + Vec{-f * (19 + 18 * charge), -55};
+                d.glow(fist, 25 + 35 * charge, sun.fade(.7f));
+                d.sprite(p < 9 ? guard : wind, b - Vec{f * 8 * charge, 39}, f * (p < 9 ? 64 : 86),
+                         85 - float(p) * .1f, -f * charge * .19f, {}, charge * .19f);
+                d.ring(fist, 25 - 10 * charge, 3, sun, charge);
+                sparkle(fist, 6 + 9 * charge, white);
+            } else if (p < chargeTicks + slideTicks + 5)
+                d.sprite(punch, b + Vec{10 * f, -35}, 111 * f, 85, tilt);
+            else
+                d.sprite(guard, b - Vec{0, 39}, 65 * f, 86);
+        }
+    }
+    const auto& fruit = a.fruit;
+    if (fruit.age < 0)
+        return;
+    if (fruit.age < bounceTicks) {
+        float u = fruit.age * 3.f / bounceTicks;
+        Vec q = at(fruit.bunch());
+        d.disk(q, 17, ink.fade(.67f), .41f);
+        q.y -= 12 + std::abs(std::sin(pi * u)) * (82 - 18 * u);
+        d.glow(q, 46, sun.fade(.55f));
+        d.sprite(bunch, q, 44, 42, u * 2.4f);
+    } else {
+        for (int i = 0; i < bananaCount; ++i) {
+            Vec q = at(fruit.banana(i));
+            d.glow(q, 27, sun.fade(.58f));
+            d.sprite(banana, q, 25, 31, i + fruit.age * .17f);
+        }
+    }
+}
+void View::assistOverlay() {
+    const auto& a = game.assist;
+    if (a.gifts & assistRoster[0].bit) {
+        d.disk({354, 673}, 22, ink);
+        d.ring({354, 673}, 22, 2, sun, 1 - a.fruit.cooldown / (4.f * hz));
+        d.sprite(flower, {354, 673}, 37, 30);
+    }
+    if (a.practice) {
+        d.cut(425, 632, 430, 48, 8, ink.fade(.9f));
+        d.text(a.phase == Phase::Captive ? "PRACTICE    /    Touch the pair"
+               : a.gifts                 ? "PRACTICE    /    Banana Blossom"
+                                         : "PRACTICE    /    No damage",
+               640, 656, 18, white, Bold, Center, 1);
+    }
+    if (a.phase == Phase::Active) {
+        d.cut(768, 23, 161, 47, 6, ink.fade(.88f));
+        d.text(a.spec().name, 778, 42, 17, sun, Heavy, Left, 0, 100);
+        d.text(fmt("%02d", (a.remaining + hz - 1) / hz), 916, 42, 20, white, Mono, Right);
+        d.block(778, 57, 139.f * a.remaining / a.spec().duration, 4, sun);
+    }
+    if (a.phase == Phase::Captive) {
+        Vec target = at(a.captive), q = target - Vec{0, 112};
+        q.x = clamp(q.x, 68.f, 1212.f);
+        q.y = clamp(q.y, 138.f, 584.f);
+        Vec u = (target - q).unit(), v = u.perp();
+        float pulse = (1 + std::sin(t * 6)) * .5f;
+        q -= u * (pulse * 13);
+        d.glow(q, 98 + 27 * pulse, sun.fade(.55f + .4f * pulse));
+        for (float size : {32.f, 25.f}) {
+            Ink col = size > 30 ? ink : sun;
+            d.tri(q + u * size, q + v * size - u * size * .34f, q - v * size - u * size * .34f, col);
+            d.line(q - u * (size * 1.17f), q, size * .81f, col);
+        }
+        d.line(q - u * 24, q, 5, white);
+        d.cut(q.x - 56, q.y - 69, 112, 26, 6, ink);
+        d.text(fmt("SAVE  %02d", 50 - a.age / hz), q.x, q.y - 56, 16, sun, Mono, Center, 1);
+    }
+    if (a.phase == Phase::Banner) {
+        float in = smooth(a.age / 22.f), out = smooth((cutInTicks - a.age) / 22.f);
+        d.block(0, 0, width, height, ink.fade(.81f * in * out));
+        banner(d, a.spec(), (in - out) * 1380, 210, float(a.age) / cutInTicks);
+    }
+}
+} // namespace mf

@@ -26,8 +26,12 @@ Enter or T at results           Play again or return to the title
 
 Weapons fire on their own. Collect blue crystals to level up. Take
 your time picking a weapon. The action waits until you confirm.
-Every fifth rescue clears visible moths and enemy bullets and hits
+Every fifth Heat Seeker rescue clears visible moths and enemy bullets and hits
 each vulnerable boss for 15% of its maximum health.
+Follow the gold arrow to rescue guest allies. Touch the pair for 30
+seconds of support. Keep their Banana Blossom until the run ends.
+Choose Assists on the title screen for a practice rescue. Real rescues
+unlock the entry immediately. Practice does not affect your save.
 Bank 20, 100 and 250 Cinders for up to three rerolls per run.
 Charges refresh only at the start of a new run.
 Bank Cinders after each completed run for permanent Armory unlocks.

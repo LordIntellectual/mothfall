@@ -32,6 +32,7 @@ void View::render(const Screen& screen) {
     switch (game.page) {
         case Page::Combat:
             hud();
+            assistOverlay();
             break;
         case Page::Choice:
             draft();
@@ -53,6 +54,9 @@ void View::render(const Screen& screen) {
         }
         case Page::Hangar:
             hangar();
+            break;
+        case Page::Assists:
+            assistMenu();
             break;
         case Page::FieldGuide:
             fieldGuide();
@@ -867,6 +871,7 @@ void View::scene() {
     }
     for (auto& f : game.fields)
         hazard(f);
+    assistGround();
     for (auto& item : game.loot)
         prize(item);
     flight(true);
@@ -916,6 +921,7 @@ void View::scene() {
         d.disk(p, a.radius * .71f, Ink(0xfff0d5).lit(1.4f), 1, 10);
     }
     flight(false);
+    assistSprites();
     if (game.page == Page::Results)
         collapse(at(game.pos), resultsTime - game.timer);
     else
