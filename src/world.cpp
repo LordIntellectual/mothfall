@@ -535,7 +535,7 @@ void View::shot(const Ammo& a) {
     Vec p = at(a.p);
     if (!inView(p, 65))
         return;
-    auto col = Ink(a.color);
+    constexpr Ink col = friendlyBlue;
     float angle = a.v.angle();
     float age = a.age * step;
     Vec dir = a.v.unit();
@@ -584,7 +584,7 @@ void View::hazard(const Ground& f) {
     float age = (f.age - f.delay) * step;
     float left = 1.f - sat(float(f.age - f.delay) / max(1, f.duration));
     float pulse = .7f + .3f * std::sin(age * 19);
-    Ink c = f.color;
+    constexpr Ink c = friendlyBlue;
     switch (f.type) {
         case Hazard::Rift: {
             Vec b = at(f.end);
@@ -598,7 +598,7 @@ void View::hazard(const Ground& f) {
         }
         case Hazard::Aim:
         case Hazard::Acid: {
-            auto danger = Ink(f.type == Hazard::Aim ? 0xff2954 : f.color);
+            constexpr Ink danger = hostileRed;
             d.disk(p, r, danger.fade(age < 0 ? .12f : .27f), 1, 28, .6f);
             d.ring(p, r, 2, danger.fade(.84f), 1, 0, 1, .63f);
             if (age < 0) {
@@ -615,8 +615,9 @@ void View::hazard(const Ground& f) {
         }
         case Hazard::Bomb: {
             float u = sat(float(f.age) / max(f.delay, 1));
-            d.disk(p, r * .79f, c.fade(.045f), 1, 28, .5f);
-            d.ring(p, r * .85f, 1.4f, c.fade(.6f), u, t * 4, 1, .7f);
+            d.disk(p, r, c.fade(.1f), 1, 28, .5f);
+            d.ring(p, r, 2, c.fade(.69f));
+            d.ring(p, r, 4, c, u, t * 4);
             d.ring(p, 28 + r * .65f * (1 - u), 1.6f, c.fade(.73f), 1, 0, .8f, .63f);
             target(p, 33, c, t * 1.7f);
             d.glow(p, 79, c.fade(.43f * u));
@@ -630,7 +631,8 @@ void View::hazard(const Ground& f) {
         }
         case Hazard::Mine:
             d.glow(p, 58, c.fade(pulse * .7f));
-            d.ring(p, r * .85f, 1.5f, c.fade(.32f * pulse), 1, 0, 1, .55f, 28);
+            d.ring(p, r, 1.7f, c.fade(.47f), 1, 0, 1, 0, 32);
+            d.ring(p, r * .85f, 1.5f, c.fade(.65f * pulse), 1, 0, 1, .55f, 28);
             d.disk(p, 14, ink);
             d.ring(p, 12, 3, age < 0 ? white : c, 1, 0, 1, .35f, 8);
             d.diamond(p, 6, white.fade(pulse));
@@ -640,6 +642,7 @@ void View::hazard(const Ground& f) {
         case Hazard::Well: {
             float sz = r * std::sin(pi * left) * .64f;
             d.glow(p, r * 1.36f, c.fade(.24f));
+            d.ring(p, r, 2, c.fade(.66f));
             for (int j = 0; j < 5; ++j) {
                 float a = t * 4 + j * tau / 5;
                 Vec prev = p;
@@ -669,12 +672,12 @@ void View::hazard(const Ground& f) {
                     d.tri(q - Vec{4, 0}, q + Vec{4, 0}, q - Vec{0, 13 + 8 * u}, c.fade(.62f * (1 - u) * left),
                           .83f);
                 }
-            d.ring(p, r, 1.5f, c.fade(.42f * left), .76f, t * 2, .84f, .75f, 16);
+            d.ring(p, r, 1.8f, c.fade(.68f * left), 1, 0, 1, .4f, 24);
             break;
         }
         case Hazard::Flare:
             d.glow(p, r * 1.27f, c.fade(.48f));
-            d.ring(p, r, 2, c.fade(.57f), 1, 0, 1, .72f);
+            d.ring(p, r, 2.5f, c.fade(.8f));
             d.sprite(weaponSprite(Flare), p, 39, 39, t * 2);
             break;
     }
@@ -686,6 +689,8 @@ void View::effect(const Fx& f) {
     float z = f.size;
     Vec p = at(f.p), b = at(f.b);
     Ink color = f.color;
+    if (f.type == Effect::Arc || f.type == Effect::Rocket || f.type == Effect::Streak)
+        color = friendlyBlue;
     if (f.type == Effect::Trail)
         return;
     if (f.type != Effect::Beam && f.type != Effect::Arc && f.type != Effect::Rocket && !inView(p, z + 41))
@@ -912,7 +917,7 @@ void View::scene() {
         auto p = at(a.p);
         if (a.ttl <= 0 || !inView(p, 26))
             continue;
-        Ink c = a.color;
+        Ink c = hostileRed;
         Vec prev = p - a.v.unit() * 16;
         d.glow(p, 27, c.fade(.72f));
         d.line(prev, p, 6, c.fade(.54f), .76f);

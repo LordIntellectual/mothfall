@@ -5,11 +5,16 @@
 
 - Watch for a pulsing gold rescue arrow. Defeating enemies can reveal two or three rescue opportunities during a full run. Follow the arrow to the captives and touch them within 50 seconds.
 - A rescue freezes combat for a short character introduction. The duo fights for 30 seconds of game time. Pausing and choosing upgrades leave that time intact.
-- **Banana Juju** leaps into blue landing circles. Her slam clears moths and hostile shots and removes 8% of each vulnerable boss’s maximum health on contact. Her husband winds up for one second before punching through the gold lane. Each punch can hit a boss once.
+- **Banana Juju** leaps into blue landing circles. Her Monkey Slam clears moths and hostile shots and removes 8% of each vulnerable boss’s maximum health on contact. Hubby winds up for one second before lunging forward with a sweeping haymaker. Each punch can hit a boss once.
 - Both allies leave together on a green vine. Their **Banana Blossom** launches a bunch every four seconds. It bounces three times, explodes and sends eight bananas out in a ring. Both blasts clear ordinary moths and hostile bullets. Bosses take flat damage. Ground hazards remain dangerous.
 - The Blossom lasts until the run ends. It uses no weapon bay and never appears in upgrade drafts. Rescuing the duo again brings them back without stacking a second Blossom.
 - **Assists** on the title screen records who you’ve rescued across runs. Choose **Try assist** to practise the rescue, see both attacks and test the reward without changing your progress. The rehearsal ends automatically.
 
+
+### Combat readability
+
+- Blue marks friendly attacks, including the duo’s landing circle and punch lane, Banana Blossom blasts, weapon fields, mines and airstrikes. Enemy attack warnings remain red. A friendly area never shields you from other hazards.
+- The Assists roster now explains the duo’s moves in plain language. The golden arrow still points to a rescue.
 
 ### Rerolls
 

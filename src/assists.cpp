@@ -4,7 +4,7 @@
 namespace mf {
 namespace {
 using Phase = RescuePhase;
-constexpr u32 yellow = 0xffdb33, sky = 0x429fff;
+constexpr u32 yellow = 0xffdb33;
 void sweep(Game& g, Vec from, Vec to, float radius, float damage, bool slam = false) {
     auto hit = [&](Vec p, float r) { return segdist2(p, from, to) <= sqr(radius + r); };
     for (auto& m : g.mobs) {
@@ -21,14 +21,14 @@ void sweep(Game& g, Vec from, Vec to, float radius, float damage, bool slam = fa
     std::erase_if(g.darts, [&](const Dart& d) {
         if (!hit(d.p, d.radius))
             return false;
-        g.effect(Effect::Ping, d.p, {}, 12, 11, slam ? sky : yellow);
+        g.effect(Effect::Ping, d.p, {}, 12, 11, friendlyBlue);
         return true;
     });
 }
 void blast(Game& g, Vec p, float radius, float damage, bool slam = false) {
     sweep(g, p, p, radius, damage, slam);
-    g.effect(Effect::Blast, p, {}, 23, radius, slam ? sky : yellow);
-    g.effect(Effect::Ring, p, {}, 25, radius, slam ? sky : yellow);
+    g.effect(Effect::Blast, p, {}, 23, radius, friendlyBlue);
+    g.effect(Effect::Ring, p, {}, 25, radius, friendlyBlue);
 }
 // Aim near the pilot, even if the closest remaining enemies are off the deck.
 Vec target(Game& g, Vec origin, float reach, bool favorBoss) {
@@ -59,15 +59,15 @@ void blossom(Game& g) {
         ++f.age;
     }
     if (f.age == bounceTicks) {
-        blast(g, f.end, 105, 220);
+        blast(g, f.end, bunchRadius, 220);
         g.sfx(Sound::Burst);
     } else if (f.age == bounceTicks + scatterTicks) {
         for (int i = 0; i < bananaCount; ++i)
-            blast(g, f.banana(i), 72, 78);
+            blast(g, f.banana(i), bananaRadius, 78);
         g.sfx(Sound::Impact);
         f.age = -1;
     } else if (f.age > 0 && f.age < bounceTicks && f.age % (bounceTicks / 3) == 0) {
-        g.effect(Effect::Ring, f.bunch(), {}, 14, 27, yellow);
+        g.effect(Effect::Ring, f.bunch(), {}, 14, 27, friendlyBlue);
         g.sfx(Sound::Tap);
     }
 }
@@ -113,7 +113,7 @@ void duo(Game& g) {
         a.boxer = mix(a.rear, a.fist, 1 - sqr(1 - u));
         if (p == chargeTicks) {
             g.sfx(Sound::Flyby);
-            g.effect(Effect::Beam, a.rear, a.fist, 18, 16, yellow);
+            g.effect(Effect::Beam, a.rear, a.fist, 18, 16, friendlyBlue);
         }
         sweep(g, last, a.boxer, punchRadius, 0);
         // Resolve a single boss hit per punch, regardless of how many frames overlap.

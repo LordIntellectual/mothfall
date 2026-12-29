@@ -118,7 +118,7 @@ struct Game {
     void moveShots();
     void hurtMob(Enemy& e, float damage);
     void detonate(Vec p, float r, float damage, u32 color, int tier = 0);
-    void beam(Vec a, Vec b, float w, float damage, u32 color, bool plasma = false);
+    void beam(Vec a, Vec b, float w, float damage, bool plasma = false);
     void spawnShot(Shot type, Vec p, Vec v, int ttl, float damage, float radius, u32 color, int tier,
                    int target = -1, int pierce = 1, float phase = 0);
     Enemy* nearest(Vec p, float radius, int exclude = -1);

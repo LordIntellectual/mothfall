@@ -9,7 +9,22 @@ void verify(bool condition, const char *message) {
     if (!condition)
         throw std::runtime_error(message);
 }
+void checkAttackMarkers() {
+    Game g(51);
+    g.begin();
+    g.mobs.clear();
+    g.fx.clear();
+    g.detonate({}, 72, 1, 0xff4400);
+    g.beam({}, {80, 0}, 12, 1);
+    verify(g.fx.size() == 3 && g.fx[1].type == Effect::Ring && g.fx[1].color == friendlyBlue &&
+          g.fx[2].type == Effect::Beam && g.fx[2].color == friendlyBlue, "friendly damage cues");
+    g.fx.clear();
+    g.danger(Hazard::Rift, {100, 0}, {200, 0}, 0, 12, 15, 1, friendlyBlue);
+    g.moveHazards();
+    verify(!g.fx.empty() && g.fx.front().color == hostileRed, "hostile cue overrides source colour");
+}
 void checkAssists() {
+    checkAttackMarkers();
     using Phase = RescuePhase;
     Game g(120, {}, false);
     int writes = 0;
@@ -245,7 +260,7 @@ void checkArsenal() {
     g.fireWeapons();
     verify(!g.mobs[0].live() && g.fields.size() == 1, "later slot skipped after kill");
     g.darts.push_back({{}, {}, 20, 6, 0, 0, 12});
-    g.beam({}, {123, 0}, 3, 2, 0, true);
+    g.beam({}, {123, 0}, 3, 2, true);
     const int hp = g.hp;
     g.moveHazards();
     verify(g.darts.empty() && g.hp == hp, "intercepted bullet damaged player");

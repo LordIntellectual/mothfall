@@ -14,7 +14,9 @@ struct AssistSpec {
 };
 inline constexpr array assistRoster{
     AssistSpec{Partner::BananaJuju, 1u, "Banana Juju", "All together Banana Bros!", "Banana Blossom",
-               "Juju slams the blue circle for 8% of a boss's maximum health. Her husband punches through the golden lane.",
+               "Banana Juju leaps high and lands a Monkey Slam in the blue circle. "
+               "Hubby winds up and lunges forward with a sweeping haymaker. "
+               "Both attacks wipe out moths and projectiles.",
                "Every four seconds a bunch bounces three times and bursts into eight exploding bananas.",
                30 * hz, 0xffdc36}
 };
@@ -23,14 +25,18 @@ enum class RescuePhase { Idle, Captive, Banner, Active, Extract };
 constexpr int cutInTicks = 144, vineTicks = 78, jumpTicks = 56, leapPeriod = 104;
 constexpr int chargeTicks = hz, slideTicks = 18, punchPeriod = 132;
 constexpr float slamRadius = 134, punchRadius = 58;
+constexpr float bunchRadius = 105, bananaRadius = 72;
 constexpr int bounceTicks = 84, scatterTicks = 40, bananaCount = 8;
 struct Blossom {
     int age = -1, cooldown = 0;
     Vec start{}, end{};
     float angle = 0;
     Vec bunch() const { return mix(start, end, sat(float(age) / bounceTicks)); }
+    Vec banana(int i, float progress) const {
+        return end + polar(angle + tau * i / bananaCount, 158 * progress);
+    }
     Vec banana(int i) const {
-        return end + polar(angle + tau * i / bananaCount, 158 * sat(float(age - bounceTicks) / scatterTicks));
+        return banana(i, sat(float(age - bounceTicks) / scatterTicks));
     }
 };
 struct Assist {

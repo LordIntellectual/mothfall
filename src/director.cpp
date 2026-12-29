@@ -546,7 +546,7 @@ void Game::moveHazards() {
             case Hazard::Aim:
             case Hazard::Acid:
                 if (!a)
-                    effect(Effect::Pulse, f.p, {}, 21, f.radius, f.color);
+                    effect(Effect::Pulse, f.p, {}, 21, f.radius, hostileRed);
                 if (!a && f.type == Hazard::Aim && f.tier == 1)
                     fan(f.p, polar(tick * .019f), 9, tau, 144, f.color, .28f, 9, 5);
                 if (dist < sqr(f.radius + 5))
@@ -554,7 +554,7 @@ void Game::moveHazards() {
                 break;
             case Hazard::Rift:
                 if (!a)
-                    effect(Effect::Beam, f.p, f.end, 18, f.radius * 1.4f, f.color);
+                    effect(Effect::Beam, f.p, f.end, 18, f.radius * 1.4f, hostileRed);
                 if (segdist2(pos, f.p, f.end) < sqr(f.radius + 8))
                     takeDamage(int(f.damage), "Sky rift");
                 break;
@@ -608,15 +608,14 @@ void Game::moveHazards() {
                             hurtMob(m, f.damage);
                     });
                     if (f.type == Hazard::Flare) {
-                        effect(Effect::Beam, f.p - Vec{38, 580}, f.p, 16, 24, f.color);
+                        effect(Effect::Beam, f.p - Vec{38, 580}, f.p, 16, 24, friendlyBlue);
                         if (!a && f.tier >= 4)
                             for (int j = 0; j < 12; ++j)
                                 spawnShot(Shot::Petal, f.p, polar(j * tau / 12, 342), 45,
                                           f.damage * (25.f / 35.f), 8, f.color, f.tier, -1, 2);
                         if (f.tier >= 2)
                             for (int k = 0; k < 4; ++k)
-                                beam(f.p, f.p + polar(a * .017f + k * pi * .5f, 185), 9, f.damage * .52f,
-                                     f.color);
+                                beam(f.p, f.p + polar(a * .017f + k * pi * .5f, 185), 9, f.damage * .52f);
                     }
                 }
                 break;

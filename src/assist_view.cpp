@@ -4,7 +4,7 @@
 namespace mf {
 namespace {
 using Phase = RescuePhase;
-constexpr Ink sun = 0xffdc36, sea = 0x38aeff;
+constexpr Ink sun = 0xffdc36, sea = friendlyBlue;
 constexpr Sprite team(float x, float y, float w, float h) {
     return {JujuTeam, {x / 720, y / 480, w / 720, h / 480}};
 }
@@ -74,9 +74,11 @@ void View::assistMenu() {
     d.sprite({JujuBanner}, {379, 302}, 624, 260);
     d.text(spec.name, 91, 476, 49, white, Heavy);
     d.text(spec.subtitle, 92, 525, 25, sun);
-    d.text(fmt("TEAM ATTACK   /   %ds", spec.duration / hz), 727, 208, 20, sun, Mono, Left, 2);
-    d.wrapped(spec.moves, 727, 251, 21, 29, 451, white);
-    d.block(727, 358, 450, 2, muted.fade(.4f));
+    d.text(fmt("TEAM ATTACK   /   %ds", spec.duration / hz), 727, 198, 20, sun, Mono, Left, 2);
+    d.wrapped(spec.moves, 727, 231, 19, 24, 457, white);
+    d.ring({738, 338}, 9, 3, sea);
+    d.text("Blue marks friendly attacks", 760, 338, 17, sea);
+    d.block(727, 361, 450, 2, muted.fade(.4f));
     d.sprite(flower, {759, 403}, 62, 49);
     d.text(spec.gift, 810, 400, 30, white, Heavy);
     d.wrapped(spec.perk, 727, 451, 20, 27, 451, white);
@@ -99,6 +101,17 @@ void View::assistGround() {
         d.glow(q, 100, sun.fade(.66f));
         d.ring(q, 53, 3, sun, 1, 0, .6f);
     }
+    // Use the same landing points and radii as the damage checks.
+    const Blossom& fruit = a.fruit;
+    if (fruit.age >= 0 && fruit.age < bounceTicks) {
+        float u = float(fruit.age) / bounceTicks;
+        d.ring(at(fruit.end), bunchRadius, 2, sea.fade(.55f));
+        d.ring(at(fruit.end), bunchRadius, 4, sea, u);
+    } else if (fruit.age >= bounceTicks) {
+        float u = float(fruit.age - bounceTicks) / scatterTicks;
+        for (int i = 0; i < bananaCount; ++i)
+            d.ring(at(fruit.banana(i, 1)), bananaRadius, 2, sea.fade(.36f + .52f * u));
+    }
     if (a.phase != Phase::Active || !a.age)
         return;
     int j = (a.age - 1) % leapPeriod, p = (a.age - 1) % punchPeriod;
@@ -113,12 +126,16 @@ void View::assistGround() {
     if (p < chargeTicks + slideTicks) {
         Vec u = (a.fist - a.rear).unit(), v = u.perp() * punchRadius;
         Vec start = at(a.rear), end = at(a.fist);
-        d.line(start, end, punchRadius * 2, sun.fade(p < chargeTicks ? .13f : .38f));
-        for (float side : {-1.f, 1.f})
-            d.line(start + v * side, end + v * side, 3, sun.fade(.78f));
+        d.line(start, end, punchRadius * 2, sea.fade(p < chargeTicks ? .22f : .38f));
+        // The swept hitbox includes a half-circle at either end.
+        for (float side : {-1.f, 1.f}) {
+            Vec cap = side > 0 ? end : start;
+            d.ring(cap, punchRadius, 3, sea, .5f, u.angle() - side * pi / 2);
+            d.line(start + v * side, end + v * side, 3, sea);
+        }
         for (int i = 1; i <= 4; ++i) {
             Vec q = mix(start, end, i * .21f);
-            Ink col = sun.fade(p > i * 11 ? .9f : .32f);
+            Ink col = sea.fade(p > i * 11 ? 1.f : .46f);
             d.line(q - u * 17 + v * .34f, q, 5, col);
             d.line(q - u * 17 - v * .34f, q, 5, col);
         }
@@ -156,10 +173,10 @@ void View::assistSprites() {
             if (p < chargeTicks) {
                 float charge = float(p) / chargeTicks;
                 Vec fist = b + Vec{-f * (19 + 18 * charge), -55};
-                d.glow(fist, 25 + 35 * charge, sun.fade(.7f));
+                d.glow(fist, 25 + 35 * charge, sea.fade(.7f));
                 d.sprite(p < 9 ? guard : wind, b - Vec{f * 8 * charge, 39}, f * (p < 9 ? 64 : 86),
                          85 - float(p) * .1f, -f * charge * .19f, {}, charge * .19f);
-                d.ring(fist, 25 - 10 * charge, 3, sun, charge);
+                d.ring(fist, 25 - 10 * charge, 3, sea, charge);
                 sparkle(fist, 6 + 9 * charge, white);
             } else if (p < chargeTicks + slideTicks + 5)
                 d.sprite(punch, b + Vec{10 * f, -35}, 111 * f, 85, tilt);
@@ -175,12 +192,12 @@ void View::assistSprites() {
         Vec q = at(fruit.bunch());
         d.disk(q, 17, ink.fade(.67f), .41f);
         q.y -= 12 + std::abs(std::sin(pi * u)) * (82 - 18 * u);
-        d.glow(q, 46, sun.fade(.55f));
+        d.glow(q, 46, sea.fade(.55f));
         d.sprite(bunch, q, 44, 42, u * 2.4f);
     } else {
         for (int i = 0; i < bananaCount; ++i) {
             Vec q = at(fruit.banana(i));
-            d.glow(q, 27, sun.fade(.58f));
+            d.glow(q, 27, sea.fade(.58f));
             d.sprite(banana, q, 25, 31, i + fruit.age * .17f);
         }
     }

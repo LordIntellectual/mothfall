@@ -183,16 +183,16 @@ void Game::detonate(Vec p, float r, float damage, u32 color, int tier) {
             hurtMob(m, damage);
     });
     effect(Effect::Blast, p, {}, r > 80 ? 31 : 18, r, color);
+    effect(Effect::Ring, p, {}, r >= 90 ? 28 : 14, r, friendlyBlue);
     if (r >= 90) {
         shock = max(shock, 9);
-        effect(Effect::Ring, p, {}, 28, r * 1.22f, color);
         sfx(Sound::Impact);
     } else
         sfx(Sound::Burst);
     if (tier > 0)
-        effect(Effect::NovaRing, p, {}, 43, r * 1.38f, 0xffbd46);
+        effect(Effect::NovaRing, p, {}, 43, r, friendlyBlue);
 }
-void Game::beam(Vec a, Vec b, float w, float damage, u32 color, bool plasma) {
+void Game::beam(Vec a, Vec b, float w, float damage, bool plasma) {
     for (auto& m : mobs)
         if (m.live() && segdist2(m.p, a, b) < sqr(w + m.rad()))
             hurtMob(m, damage);
@@ -200,7 +200,7 @@ void Game::beam(Vec a, Vec b, float w, float damage, u32 color, bool plasma) {
         for (auto& d : darts)
             if (segdist2(d.p, a, b) < sqr(w + 15))
                 d.ttl = 0;
-    effect(Effect::Beam, a, b, 14, w, color);
+    effect(Effect::Beam, a, b, 14, w, friendlyBlue);
 }
 void Game::spawnShot(Shot type, Vec p, Vec v, int ttl, float damage, float radius, u32 color, int tier,
                      int target, int pierce, float phase) {
@@ -245,7 +245,7 @@ void Game::supportRun() {
     for (int wing = -1; wing <= 1; ++wing)
         for (int side : {-1, 1})
             effect(Effect::Blast, pos + framing + Vec{side * 319.f, wing * 213.f}, {}, 33, 169, 0xffc444);
-    effect(Effect::NovaRing, pos + framing, {}, 38, 745, 0xffc444);
+    effect(Effect::NovaRing, pos + framing, {}, 38, 745, friendlyBlue);
     shock = max(shock, 11);
     sfx(Sound::Impact);
 }
@@ -352,7 +352,7 @@ void Game::overdrive(int w, Mount& mount, Vec focal) {
             for (int j = 0; j < 5; ++j) {
                 Vec launch = pos + polar(tau * j / 5 + shift, 113);
                 spawnShot(Shot::Missile, launch, (launch - pos).perp() * 3, 126, 29, 8, col, 1);
-                effect(Effect::Ring, launch, {}, 16, 24, col);
+                effect(Effect::Ring, launch, {}, 16, 24, friendlyBlue);
             }
             sfx(Sound::Volley);
             break;
@@ -374,7 +374,7 @@ void Game::overdrive(int w, Mount& mount, Vec focal) {
             for (int j = 0; j < 5; ++j) {
                 Vec a = pos + polar(shift + j * tau / 5, 260);
                 Vec b = pos + polar(shift + (j + 2) * tau / 5, 260);
-                beam(a, b, 4, 44, col);
+                beam(a, b, 4, 44);
                 effect(Effect::Arc, a, b, 17, 4, col);
             }
             sfx(Sound::Arc);
@@ -382,7 +382,7 @@ void Game::overdrive(int w, Mount& mount, Vec focal) {
         case Lance:
             for (int j = 0; j < 4; ++j) {
                 Vec start = focal + polar(shift + j * pi * .5f, 284);
-                beam(start, focal + (focal - start) * .54f, 5, 17, col);
+                beam(start, focal + (focal - start) * .54f, 5, 17);
             }
             sfx(Sound::Beam);
             break;
@@ -400,8 +400,8 @@ void Game::overdrive(int w, Mount& mount, Vec focal) {
         case Beacon:
             for (int j = 0; j < 3; ++j) {
                 Vec start = pos + polar(tick * .043f + j * 2.7f, 114);
-                beam(start, focal, 6, 32, col, true);
-                effect(Effect::Ring, start, {}, 18, 42, col);
+                beam(start, focal, 6, 32, true);
+                effect(Effect::Ring, start, {}, 18, 42, friendlyBlue);
             }
             sfx(Sound::Ping);
             break;
@@ -410,7 +410,7 @@ void Game::overdrive(int w, Mount& mount, Vec focal) {
                 Vec out = polar(j * tau / 14 + shift);
                 spawnShot(Shot::Petal, focal + out * 197, out * -366, 36, 11, 8, col, 1, -1, 2);
             }
-            effect(Effect::Pulse, focal, {}, 51, 197, col);
+            effect(Effect::Pulse, focal, {}, 51, 197, friendlyBlue);
             break;
         case Hive:
             for (int j = 0; j < 7; ++j) {
@@ -519,10 +519,10 @@ void Game::discharge(int w, Mount& mount, Enemy& target) {
             mount.cooldown = 26;
             for (int j = 0; j < (r >= 5 ? 4 : r >= 2 ? 2 : 1); ++j) {
                 auto d = dir.rot((j & 1) * pi + (j / 2) * pi * .5f);
-                beam(pos, pos + d * 787, 8, 45 * amp, c, r >= 4);
+                beam(pos, pos + d * 787, 8, 45 * amp, r >= 4);
                 if (r >= 3)
                     for (int k : {-1, 1})
-                        beam(pos, pos + d.rot(.18f * k) * 678, 4, 25 * amp, c, r >= 4);
+                        beam(pos, pos + d.rot(.18f * k) * 678, 4, 25 * amp, r >= 4);
             }
             sfx(Sound::Beam);
             break;
@@ -543,7 +543,7 @@ void Game::discharge(int w, Mount& mount, Enemy& target) {
                 if (j == 0)
                     first = orig;
                 if (r >= 4 && j == 1)
-                    beam(first, orig, 7, 32 * amp, c);
+                    beam(first, orig, 7, 32 * amp);
                 if (r >= 3 && burst % 4 == 0)
                     danger(Hazard::Mine, orig, {}, 14, 213, 102, 68 * amp, c);
                 auto* t = nearest(orig, 675);
@@ -567,7 +567,7 @@ void Game::discharge(int w, Mount& mount, Enemy& target) {
                 Vec o = pos - dir * 168;
                 danger(Hazard::Well, o, {}, 4, 110, 138, 23 * amp, c, r);
                 if (r >= 5)
-                    beam(p, o, 19, 90 * amp, c, true);
+                    beam(p, o, 19, 90 * amp, true);
             }
             sfx(Sound::Arc);
             break;

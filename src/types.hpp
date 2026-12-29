@@ -127,6 +127,8 @@ constexpr int bays = 6;
 enum class Page { Title, Combat, Choice, Results, Hangar, FieldGuide, Assists };
 enum class Effect { Pop, Sparks, Rocket, Arc, Beam, Ring, Pulse, Trail, Streak, Blast, Warp, Ping, NovaRing };
 enum class Shot { Missile, Needle, Disc, Fireball, Petal, Satellite, Wasp, Shrapnel };
+// Gameplay markers use a shared palette independently of character and weapon art.
+constexpr u32 friendlyBlue = 0x38aeff, hostileRed = 0xff2954;
 enum class Hazard { Aim, Mine, Bomb, Acid, Well, Flare, Ember, Rift };
 enum class Sound {
     Launch,
