@@ -161,8 +161,9 @@ void checkPowdur() {
         g.assistCombat();
     };
     g.spawn(0, g.pos);
-    g.spawn(7, g.pos + Vec{auraRadius - 1, 0});
-    g.spawn(2, g.pos + Vec{260, 0});
+    // The first skip moves less than one unit. Straddle the aura with the moths' near edges.
+    g.spawn(7, g.pos + Vec{auraRadius + species[7].radius - 1, 0});
+    g.spawn(2, g.pos + Vec{auraRadius + species[2].radius + 1, 0});
     step();
     verify(!g.mobs[0].live() && !g.mobs[1].live() && g.mobs[2].live() && p.shards.size() == 16,
            "aura clears contacts and emits eight shards per defeat");

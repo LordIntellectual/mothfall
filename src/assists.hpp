@@ -46,7 +46,7 @@ struct BananaBurst {
         return banana(i, sat(float(age - bounceTicks) / scatterTicks));
     }
 };
-constexpr float auraRadius = 152.f;
+constexpr float auraRadius = 197.6f;
 constexpr int auraInterval = 8, awardInterval = 4 * hz, skipTicks = 32;
 enum class ShardOrigin { Award, Burst };
 struct Shard {

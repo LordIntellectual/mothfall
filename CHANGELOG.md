@@ -12,6 +12,7 @@
 
 - Follow the gold arrow and touch Powdur to free her. Her white and lilac introduction reads **“Yeah, and?”**. The two or three rescue opportunities per full run now offer both Powdur and Banana Juju before a repeat.
 - Powdur skips through nearby swarms for 30 seconds. The blue circle marks the edge of her friendly aura. Her mere presence makes weak-minded moths’ heads explode into eight lilac shards. Enemy shots can still hurt you.
+- Increased Powdur’s aura radius by 30%, from 152 to 197.6 units. The blue ring and damage area now cover 69% more ground. Shard counts and boss damage per tick are unchanged.
 - Bosses touching the aura lose 0.35% of their maximum health every eight gameplay frames. The Last Light remains immune.
 - Powdur departs in a shower of crystals and leaves the **#1 Black Vtuber Award**. Nightfire fires sixteen purple shards in a full circle on receipt and every four seconds thereafter. Each direct purple shard kill releases eight lilac shards.
 - Fixed repeated shard bursts. The eight lilac shards from an aura kill or a direct trophy kill still damage enemies and earn kill credit, but cannot produce further shards.
