@@ -151,6 +151,9 @@ enum class Sound {
     Reward,
     Tap,
     Flyby,
+    AssistBanner,
+    JujuJump,
+    JujuSlam,
     Count
 };
 enum class Item { Crystal, Med, Friend, Vacuum, Shield };

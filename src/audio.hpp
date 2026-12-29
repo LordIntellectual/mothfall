@@ -25,7 +25,8 @@ class Mixer {
         const Samples* sample = nullptr;
         size_t at = 0;
     };
-    array<Voice, 32> voices{};
+    static constexpr size_t reserved = 3;
+    array<Voice, 32 + reserved> voices{};
     array<array<Samples, 2>, soundCount> waves;
     array<int, soundCount> ready{};
     int variant = 0;

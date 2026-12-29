@@ -30,45 +30,72 @@ void blast(Game& g, Vec p, float radius, float damage, bool slam = false) {
     g.effect(Effect::Blast, p, {}, 23, radius, friendlyBlue);
     g.effect(Effect::Ring, p, {}, 25, radius, friendlyBlue);
 }
-// Aim near the pilot, even if the closest remaining enemies are off the deck.
-Vec target(Game& g, Vec origin, float reach, bool favorBoss) {
-    auto& a = g.assist;
-    float best = 1e9f;
-    Vec goal = g.pos + a.rng.dir() * (reach * .72f);
-    for (const auto& m : g.mobs) {
-        if (!m.live() || m.kind == ender || !g.inStrike(m.p, 0))
+// Score complete attacks once, before displaying the landing circle or lane.
+// A short lead helps when the pilot runs. Moving after the tell cannot steer it.
+Vec destination(Game& g, Vec start, bool leap) {
+    Vec lead = g.vel.limit(170) * .38f;
+    float rotation = g.assist.rng.range(0, tau);
+    float best = -1e9f;
+    Vec goal{};
+    for (int i = 0; i < 32; ++i) {
+        Vec offset = polar(rotation + i * tau / 32, i % 2 ? 232.f : 158.f) + lead;
+        Vec end = g.pos + offset.unit() * clamp(offset.len(), 112.f, 270.f);
+        float length = (end - start).len();
+        if (length < (leap ? 100.f : 205.f))
             continue;
-        float cost = (m.p - origin).sq() + (m.p - g.pos).sq() * .5f;
-        if (favorBoss && m.boss() && (m.p - g.pos).sq() < sqr(reach + slamRadius))
-            cost -= 1e6f;
-        if (cost < best) {
-            best = cost;
-            goal = m.p + m.v.limit(155) * .46f;
+        float score = -std::abs(length - (leap ? 245 : 380)) * .009f;
+        score -= (end - g.pos - lead).len() * .003f;
+        Vec other = leap ? g.assist.boxer : g.assist.landing;
+        if ((end - other).sq() < sqr(105))
+            score -= 3;
+        for (const auto& m : g.mobs) {
+            if (!m.live() || m.kind == ender || (m.p - g.pos).sq() > sqr(520))
+                continue;
+            Vec predicted = m.p + m.v.limit(160) * (leap ? .63f : .78f);
+            float distance = leap ? (end - predicted).sq() : segdist2(predicted, start, end);
+            float radius = (leap ? slamRadius : punchRadius) + m.rad();
+            if (distance < sqr(radius))
+                score += (m.boss() ? 10.f : 1.f) * (1.25f - .6f * distance / sqr(radius));
+        }
+        if (score > best) {
+            best = score;
+            goal = end;
         }
     }
-    return g.pos + (goal - g.pos).limit(reach);
+    return goal;
+}
+void scatter(Game& g, BananaBurst& f) {
+    if (++f.age < bounceTicks + scatterTicks)
+        return;
+    for (int i = 0; i < bananaCount; ++i)
+        blast(g, f.banana(i), bananaRadius, 78);
+    g.sfx(Sound::Impact);
+    f.age = -1;
 }
 void blossom(Game& g) {
     auto& f = g.assist.fruit;
     if (--f.cooldown <= 0) {
-        f = {0, 4 * hz, g.pos, target(g, g.pos, 255, false), g.assist.rng.range(0, tau)};
+        Vec goal = g.pos + g.assist.rng.dir() * 184;
+        float best = 1e9f;
+        for (const auto& m : g.mobs) {
+            float distance = (m.p - g.pos).sq();
+            if (m.live() && m.kind != ender && g.inStrike(m.p, 0) && distance < best) {
+                best = distance;
+                goal = m.p + m.v.limit(155) * .46f;
+            }
+        }
+        f = {0, 4 * hz, g.pos, g.pos + (goal - g.pos).limit(255), g.assist.rng.range(0, tau)};
         g.sfx(Sound::Tap);
-    } else if (f.age < 0) {
-        return;
-    } else {
-        ++f.age;
-    }
-    if (f.age == bounceTicks) {
-        blast(g, f.end, bunchRadius, 220);
-        g.sfx(Sound::Burst);
-    } else if (f.age == bounceTicks + scatterTicks) {
-        for (int i = 0; i < bananaCount; ++i)
-            blast(g, f.banana(i), bananaRadius, 78);
-        g.sfx(Sound::Impact);
-        f.age = -1;
-    } else if (f.age > 0 && f.age < bounceTicks && f.age % (bounceTicks / 3) == 0) {
-        g.effect(Effect::Ring, f.bunch(), {}, 14, 27, friendlyBlue);
-        g.sfx(Sound::Tap);
+    } else if (f.age >= bounceTicks) {
+        scatter(g, f);
+    } else if (f.age >= 0) {
+        if (++f.age == bounceTicks) {
+            blast(g, f.end, bunchRadius, 220);
+            g.sfx(Sound::Burst);
+        } else if (f.age % (bounceTicks / 3) == 0) {
+            g.effect(Effect::Ring, f.bunch(), {}, 14, 27, friendlyBlue);
+            g.sfx(Sound::Tap);
+        }
     }
 }
 void duo(Game& g) {
@@ -76,36 +103,21 @@ void duo(Game& g) {
     int j = a.jump(), p = a.punch();
     if (j == 0) {
         a.launch = a.juju;
-        a.landing = target(g, g.pos + g.vel * .6f, 275, true);
+        a.landing = destination(g, a.launch, true);
+        g.sfx(Sound::JujuJump);
     }
     if (j <= jumpTicks) {
         a.juju = mix(a.launch, a.landing, smooth(float(j) / jumpTicks));
         if (j == jumpTicks) {
             blast(g, a.landing, slamRadius, 0, true);
             g.shock = max(g.shock, 8);
-            g.sfx(Sound::Impact);
+            a.slamFruit = {bounceTicks, 0, a.landing, a.landing, a.rng.range(0, tau), 210};
+            g.sfx(Sound::JujuSlam);
         }
-    } else if (j > jumpTicks + 10) {
-        a.juju += (g.pos + Vec{-86, -42} - a.juju).limit(8);
     }
     if (p == 0) {
-        Vec dir = (target(g, a.boxer, 310, false) - a.boxer).unit();
-        a.anchor = g.pos;
         a.rear = a.boxer;
-        // Keep the windup and its telegraph together. Reserve room above
-        // and below for the HUD when the punch points up or down.
-        Vec offset = a.rear - g.pos - g.framing;
-        float reach = 398;
-        if (std::abs(dir.y) > .01f)
-            reach = clamp((std::copysign(257.f, dir.y) - offset.y) / dir.y, 215.f, 398.f);
-        a.fist = a.rear + dir * reach;
-    }
-    if (p < chargeTicks) {
-        Vec delta = (g.pos - a.anchor) * .85f;
-        a.anchor = g.pos;
-        a.boxer += delta;
-        a.fist += delta;
-        a.rear = a.boxer;
+        a.fist = destination(g, a.rear, false);
     }
     if (p >= chargeTicks && p < chargeTicks + slideTicks) {
         Vec last = a.boxer;
@@ -125,8 +137,6 @@ void duo(Game& g) {
                 g.hurtMob(m, 450);
             }
         }
-    } else if (p >= chargeTicks + slideTicks) {
-        a.boxer += (g.pos + Vec{86, 42} - a.boxer).limit(14);
     }
 }
 } // namespace
@@ -152,10 +162,11 @@ void Game::assistBannerTick() {
     assist.boxer = assist.captive + Vec{34, 0};
     assist.remaining = assist.spec().duration;
     effect(Effect::Warp, assist.captive, {}, 26, 100, yellow);
-    sfx(Sound::Launch);
 }
 void Game::assistCombat() {
     auto& a = assist;
+    if (a.slamFruit.age >= bounceTicks)
+        scatter(*this, a.slamFruit);
     if (a.gifts & assistRoster[0].bit)
         blossom(*this);
     if (a.phase == Phase::Active) {
@@ -195,7 +206,7 @@ void Game::assistEncounter() {
                 if (onSave)
                     onSave(profile);
             }
-            sfx(Sound::Rescue);
+            sfx(Sound::AssistBanner);
         } else if (++a.age >= 50 * hz) {
             if (a.practice) {
                 enterTitle();

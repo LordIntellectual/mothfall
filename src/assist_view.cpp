@@ -81,8 +81,8 @@ void View::assistMenu() {
     d.block(727, 361, 450, 2, muted.fade(.4f));
     d.sprite(flower, {759, 403}, 62, 49);
     d.text(spec.gift, 810, 400, 30, white, Heavy);
-    d.wrapped(spec.perk, 727, 451, 20, 27, 451, white);
-    d.text("RUN ITEM   /   NO BAY REQUIRED", 727, 534, 15, aqua, Mono, Left, 1.35f);
+    d.wrapped(spec.perk, 727, 444, 18.5f, 23, 457, white);
+    d.text("RUN ITEM   /   NO BAY REQUIRED", 727, 540, 15, aqua, Mono, Left, 1.35f);
     auto button = [&](Box b, const char* label, Ink bg, Ink fg) {
         d.cut(b.x, b.y, b.w, b.h, 10, bg, 8);
         d.text(label, b.mid().x, b.mid().y, 22, fg, Heavy, Center, 1.5f);
@@ -102,15 +102,18 @@ void View::assistGround() {
         d.ring(q, 53, 3, sun, 1, 0, .6f);
     }
     // Use the same landing points and radii as the damage checks.
-    const Blossom& fruit = a.fruit;
+    const auto& fruit = a.fruit;
     if (fruit.age >= 0 && fruit.age < bounceTicks) {
         float u = float(fruit.age) / bounceTicks;
         d.ring(at(fruit.end), bunchRadius, 2, sea.fade(.55f));
         d.ring(at(fruit.end), bunchRadius, 4, sea, u);
-    } else if (fruit.age >= bounceTicks) {
-        float u = float(fruit.age - bounceTicks) / scatterTicks;
+    }
+    for (const auto* burst : {&a.fruit, &a.slamFruit}) {
+        if (burst->age < bounceTicks)
+            continue;
+        float u = float(burst->age - bounceTicks) / scatterTicks;
         for (int i = 0; i < bananaCount; ++i)
-            d.ring(at(fruit.banana(i, 1)), bananaRadius, 2, sea.fade(.36f + .52f * u));
+            d.ring(at(burst->banana(i, 1)), bananaRadius, 2, sea.fade(.36f + .52f * u));
     }
     if (a.phase != Phase::Active || !a.age)
         return;
@@ -152,8 +155,8 @@ void View::assistSprites() {
         if (a.phase == Phase::Extract) {
             float u = float(a.age) / vineTicks;
             Vec sweep = {std::sin(u * pi) * -96 + 670 * u * u, -850 * u * u};
-            q = mix(q, at(game.pos) + Vec{-48, 0}, smooth(u * 3)) + sweep;
-            b = mix(b, at(game.pos) + Vec{48, 0}, smooth(u * 3)) + sweep;
+            q += sweep;
+            b += sweep;
             vine(d, q + Vec{25, -61}, 9 - 22 * u);
             vine(d, b + Vec{23, -47}, 9 - 22 * u);
             d.sprite(jump, q - Vec{0, 35}, 63, 70, .15f - u * .5f);
@@ -185,20 +188,21 @@ void View::assistSprites() {
         }
     }
     const auto& fruit = a.fruit;
-    if (fruit.age < 0)
-        return;
-    if (fruit.age < bounceTicks) {
+    if (fruit.age >= 0 && fruit.age < bounceTicks) {
         float u = fruit.age * 3.f / bounceTicks;
         Vec q = at(fruit.bunch());
         d.disk(q, 17, ink.fade(.67f), .41f);
         q.y -= 12 + std::abs(std::sin(pi * u)) * (82 - 18 * u);
         d.glow(q, 46, sea.fade(.55f));
         d.sprite(bunch, q, 44, 42, u * 2.4f);
-    } else {
+    }
+    for (const auto* burst : {&a.fruit, &a.slamFruit}) {
+        if (burst->age < bounceTicks)
+            continue;
         for (int i = 0; i < bananaCount; ++i) {
-            Vec q = at(fruit.banana(i));
+            Vec q = at(burst->banana(i));
             d.glow(q, 27, sea.fade(.58f));
-            d.sprite(banana, q, 25, 31, i + fruit.age * .17f);
+            d.sprite(banana, q, 25, 31, i + burst->age * .17f);
         }
     }
 }

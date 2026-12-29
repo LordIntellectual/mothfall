@@ -18,6 +18,15 @@ namespace mf {
 Samples synth(Sound sound, int variant) {
     float seconds = .25f;
     switch (sound) {
+        case Sound::AssistBanner:
+            seconds = 1.97f;
+            break;
+        case Sound::JujuJump:
+            seconds = .48f;
+            break;
+        case Sound::JujuSlam:
+            seconds = .63f;
+            break;
         case Sound::Launch:
             seconds = 1.08f;
             break;
@@ -82,6 +91,46 @@ Samples synth(Sound sound, int variant) {
         };
         float s = 0;
         switch (sound) {
+            case Sound::AssistBanner: {
+                // Pan the rush with the banner. Lock the main impact to the
+                // frame the panel reaches centre, even on the alternate take.
+                float hit = time - 22.f / hz;
+                float rush = std::exp(-sqr((hit + .065f) * 7.4f));
+                s = (.7f * noiseMid + .5f * rumble + .24f * sine(t * (88 + 845 * t))) * rush;
+                if (hit < 0)
+                    break;
+                float x = hit * pitch;
+                float phase = 57 * x + 3.8f * (1 - std::exp(-38 * x));
+                float body = sine(phase) + .43f * sine(2.01f * phase) + .18f * sine(3 * phase);
+                float clang = sine(411 * x) + .54f * sine(703 * x) + .31f * sine(1267 * x);
+                s += sat(x * 490) * ((1.32f * body + .85f * rumble) * std::exp(-3.8f * x) +
+                                    (.36f * clang + .26f * noiseMid) * std::exp(-2.6f * x) +
+                                    1.6f * raw * std::exp(-44 * x));
+                // A pair of receding reflections behind the central hit.
+                for (float delay : {.19f, .38f}) {
+                    float echo = x - delay;
+                    if (echo > 0)
+                        s += (.5f - delay) * sat(echo * 260) * std::exp(-5 * echo) *
+                             (sine(113 * echo) + sine(410 * echo) + rumble);
+                }
+                break;
+            }
+            case Sound::JujuJump: {
+                float air = sine(.5f * u);
+                float lift = (150 + 465 * u * u) * t;
+                s = (.48f * noiseMid + .24f * rumble) * air * v +
+                    (.32f * sine(lift) + .11f * sine(2.01f * lift)) * air * v +
+                    .6f * sine(t * (94 + 200 * t)) * std::exp(-22 * t);
+                break;
+            }
+            case Sound::JujuSlam: {
+                float thud = 54 * t + 2.8f * (1 - std::exp(-57 * t));
+                float crack = (raw - noiseMid) * std::exp(-61 * t);
+                float debris = (.38f + .22f * sine(24 * t)) * noiseMid * std::exp(-6 * t);
+                s = 1.25f * crack + debris + .72f * rumble * v * v +
+                    (.95f * sine(thud) + .46f * sine(2.06f * thud)) * std::exp(-8 * t);
+                break;
+            }
             case Sound::Launch:
                 s = .42f * notes(164.8f, .093f, 7) + .38f * rumble * v + .17f * chirp(69, 158) * v;
                 break;
@@ -154,6 +203,8 @@ Samples synth(Sound sound, int variant) {
         float amp = std::tanh(s) * env * 16384;
         float pan = sound == Sound::Flyby ? (variant ? 1.f : -1.f) * clamp(2.95f * (u - .45f), -1.f, 1.f)
                                           : (variant ? .09f : -.09f);
+        if (sound == Sound::AssistBanner)
+            pan = -1.f + smooth(time * hz / 22);
         data[2 * i] = Sint16(amp * (1 - max(0.f, pan) * .82f));
         data[2 * i + 1] = Sint16(amp * (1 + min(0.f, pan) * .82f));
     }
@@ -358,10 +409,17 @@ void Mixer::play(Sound sound, int frame) {
     if (ready[id] > frame)
         return;
     ready[id] = frame + cooldown(sound);
-    for (auto& voice : voices)
-        if (!voice.sample) {
+    // Reserve three voices so a crowded screen cannot swallow the rescue cues.
+    if (sound == Sound::AssistBanner || sound == Sound::JujuJump || sound == Sound::JujuSlam) {
+        size_t slot = sound == Sound::AssistBanner ? 0 : sound == Sound::JujuJump ? 1 : 2;
+        variant ^= 1;
+        voices[slot] = {&waves[id][variant], 0};
+        return;
+    }
+    for (size_t i = reserved; i < voices.size(); ++i)
+        if (!voices[i].sample) {
             variant ^= 1;
-            voice = {&waves[id][variant], 0};
+            voices[i] = {&waves[id][variant], 0};
             return;
         }
 }
@@ -381,6 +439,10 @@ void Mixer::mixBlock(AudioBlock& out, int volume, bool muted, bool quiet, bool p
     music->decode(theme, score);
     float destination = muted ? 0.f : clamp(volume, 0, 100) * .01f;
     float bed = quiet ? 0.f : (pause ? .124f : .316f);
+    if (voices[0].sample) {
+        float age = voices[0].at / (2.f * soundRate);
+        bed *= .38f + .62f * smooth((age - .85f) / 1.1f);
+    }
     // Interpolate gain at the sample rate to avoid pops when muting or pausing.
     for (size_t i = 0; i < out.size(); i += 2) {
         master += (destination - master) * .004f;

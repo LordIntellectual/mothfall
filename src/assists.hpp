@@ -14,10 +14,11 @@ struct AssistSpec {
 };
 inline constexpr array assistRoster{
     AssistSpec{Partner::BananaJuju, 1u, "Banana Juju", "All together Banana Bros!", "Banana Blossom",
-               "Banana Juju leaps high and lands a Monkey Slam in the blue circle. "
+               "Juju's Monkey Slam launches eight exploding bananas. "
                "Hubby winds up and lunges forward with a sweeping haymaker. "
                "Both attacks wipe out moths and projectiles.",
-               "Every four seconds a bunch bounces three times and bursts into eight exploding bananas.",
+               "Every four seconds, the Blossom launches a bunch of bananas. "
+               "It bounces three times, then bursts into eight exploding bananas.",
                30 * hz, 0xffdc36}
 };
 constexpr int assistCount = int(assistRoster.size());
@@ -27,13 +28,13 @@ constexpr int chargeTicks = hz, slideTicks = 18, punchPeriod = 132;
 constexpr float slamRadius = 134, punchRadius = 58;
 constexpr float bunchRadius = 105, bananaRadius = 72;
 constexpr int bounceTicks = 84, scatterTicks = 40, bananaCount = 8;
-struct Blossom {
+struct BananaBurst {
     int age = -1, cooldown = 0;
     Vec start{}, end{};
-    float angle = 0;
+    float angle = 0, spread = 158;
     Vec bunch() const { return mix(start, end, sat(float(age) / bounceTicks)); }
     Vec banana(int i, float progress) const {
-        return end + polar(angle + tau * i / bananaCount, 158 * progress);
+        return end + polar(angle + tau * i / bananaCount, spread * progress);
     }
     Vec banana(int i) const {
         return banana(i, sat(float(age - bounceTicks) / scatterTicks));
@@ -45,8 +46,9 @@ struct Assist {
     u32 gifts = 0, seen = 0;
     bool practice = false;
     Rng rng{};
-    Vec anchor{}, captive{}, juju{}, launch{}, landing{}, boxer{}, rear{}, fist{};
-    Blossom fruit;
+    Vec captive{}, juju{}, launch{}, landing{}, boxer{}, rear{}, fist{};
+    // A repeat rescue can overlap the previous reward's firing cycle.
+    BananaBurst fruit, slamFruit;
     const AssistSpec& spec() const { return assistRoster[index]; }
     int jump() const { return age % leapPeriod; }
     int punch() const { return age % punchPeriod; }

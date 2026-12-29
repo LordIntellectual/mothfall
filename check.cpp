@@ -23,7 +23,69 @@ void checkAttackMarkers() {
     g.moveHazards();
     verify(!g.fx.empty() && g.fx.front().color == hostileRed, "hostile cue overrides source colour");
 }
+void checkDuoMovement() {
+    Game g(655);
+    g.begin();
+    g.mobs.clear();
+    auto& a = g.assist;
+    a.change(RescuePhase::Captive);
+    a.captive = g.pos;
+    auto heard = [&](Sound s) { return std::count(g.cues.begin(), g.cues.end(), s) == 1; };
+    g.assistEncounter();
+    verify(heard(Sound::AssistBanner) && !heard(Sound::Rescue), "distinct banner cue");
+    for (int i = 0; i < cutInTicks; ++i)
+        g.stepFrame();
+    auto tick = [&] {
+        g.cues.clear();
+        ++g.tick;
+        g.assistCombat();
+    };
+    Vec pivot = a.boxer;
+    tick();
+    auto nearby = [&](Vec point) {
+        float d = (point - g.pos).len();
+        return d > 110 && d < 271;
+    };
+    verify(heard(Sound::JujuJump) && nearby(a.landing) && nearby(a.fist), "offset opening targets");
+    Vec circle = a.landing, lane = a.fist;
+    while (a.age <= jumpTicks) {
+        g.pos += Vec{3, 0};
+        tick();
+    }
+    verify(heard(Sound::JujuSlam) && a.slamFruit.age == bounceTicks, "landing cue and burst");
+    verify((circle - a.juju).len() < .01f && (pivot - a.boxer).sq() == 0 &&
+           (lane - a.fist).sq() == 0, "movement cannot steer a committed attack");
+    while (a.age < chargeTicks + slideTicks)
+        tick();
+    Vec rest = a.boxer;
+    g.pos += Vec{670, 0};
+    while (a.slamFruit.age < bounceTicks + scatterTicks - 1)
+        tick();
+    for (int i = 0; i < bananaCount; ++i) {
+        Vec tip = a.slamFruit.banana(i, 1);
+        g.spawn(0, tip);
+        g.darts.push_back({tip, {}, 99, 4, 0, 0, 10});
+    }
+    // A previous rescue's Blossom may detonate on the same tick.
+    a.gifts = a.spec().bit;
+    a.fruit = {bounceTicks - 1, 100, g.pos, g.pos, 0};
+    g.spawn(0, g.pos);
+    tick();
+    verify(a.slamFruit.age == -1 && a.fruit.age == bounceTicks && g.darts.empty() &&
+           std::none_of(g.mobs.begin(), g.mobs.end(), [](const auto& m) { return m.live(); }),
+           "slam bananas and gift must resolve separately");
+    while (a.age < leapPeriod)
+        tick();
+    verify((a.juju - circle).len() < .01f && (a.boxer - rest).sq() == 0 &&
+           (rest - lane).len() < .01f, "hold the landing points");
+    tick();
+    verify(heard(Sound::JujuJump) && nearby(a.landing), "next leap retargets");
+    while (a.age <= punchPeriod)
+        tick();
+    verify((a.boxer - rest).sq() == 0 && nearby(a.fist), "next windup retargets in place");
+}
 void checkAssists() {
+    checkDuoMovement();
     checkAttackMarkers();
     using Phase = RescuePhase;
     Game g(120, {}, false);
