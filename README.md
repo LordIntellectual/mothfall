@@ -1,12 +1,12 @@
 # Mothfall
 
 Take control of Nightfire in a neon survival arcade game. Dodge the swarm, rescue the Heat Seekers and build a missile arsenal before Mothman Aurelius rises at the 25-minute mark.
-**New in 1.2.0** · Rescue Powdur to shatter moths into lilac shards. Every fifth Heat Seeker rescue now brings a health pack with the airstrike. Try Powdur from **Assists** on the title screen. [All changes](CHANGELOG.md)
+**New in 1.2.1** · Play with a Bluetooth or USB controller on Windows, Linux and Android. Steer with the left stick while Nightfire aims and fires automatically. [Controller guide](#controllers) · [All changes](CHANGELOG.md)
 
 
-**[Download for Windows 11 x64](https://github.com/LordIntellectual/mothfall/releases/download/v1.2.0/Mothfall-Setup-1.2.0-x64.exe)** · **[Download for Linux x86-64](https://github.com/LordIntellectual/mothfall/releases/download/v1.2.0/Mothfall-Player-linux-x86_64.tar.gz)** · [Release notes and checksums](https://github.com/LordIntellectual/mothfall/releases/tag/v1.2.0)
+**[Download for Windows 11 x64](https://github.com/LordIntellectual/mothfall/releases/download/v1.2.1/Mothfall-Setup-1.2.1-x64.exe)** · **[Download for Linux x86-64](https://github.com/LordIntellectual/mothfall/releases/download/v1.2.1/Mothfall-Player-linux-x86_64.tar.gz)** · [Release notes and checksums](https://github.com/LordIntellectual/mothfall/releases/tag/v1.2.1)
 
-**[Download Android preview APK](https://github.com/LordIntellectual/mothfall/releases/download/v1.2.0/Mothfall-1.2.0-android.apk)** · [Android release and checksum](https://github.com/LordIntellectual/mothfall/releases/tag/v1.2.0)
+**[Download Android preview APK](https://github.com/LordIntellectual/mothfall/releases/download/v1.2.1/Mothfall-1.2.1-android.apk)** · [Android release and checksum](https://github.com/LordIntellectual/mothfall/releases/tag/v1.2.1)
 
 ![Mothfall title](docs/promo/title.png)
 
@@ -22,7 +22,7 @@ All editions run offline. Desktop builds need OpenGL 3.3 or newer. GitHub's auto
 
 **Flashing lights and fast motion.** Reduced effects are available in the pause menu and through `--reduced-fx`. Bright flashes remain.
 
-### Controllers in the 1.2.1 preview
+### Controllers
 
 Pair a Bluetooth controller in system settings or plug it in over USB. Move the left stick or press a button to take over, even mid-run. The game uses SDL's standard gamepad mappings on Windows, Linux and Android.
 

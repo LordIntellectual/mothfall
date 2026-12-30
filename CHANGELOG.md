@@ -1,8 +1,6 @@
 # Mothfall Player Edition changelog
 
-## Unreleased · 1.2.1
-
-### Dual-stick controllers
+## 1.2.1 · Controller support
 
 - Use a supported Bluetooth or USB gamepad on Windows, Linux and Android. Connect before launch or during play. No restart or external button mapper is required.
 - Tilt the left stick for precise movement or use the D-pad for full speed. A circular dead zone filters small movements near the centre. Press a trigger, shoulder button or the bottom face button while moving to dash.
