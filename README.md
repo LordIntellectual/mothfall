@@ -1,12 +1,12 @@
 # Mothfall
 
 Take control of Nightfire in a neon survival arcade game. Dodge the swarm, rescue the Heat Seekers and build a missile arsenal before Mothman Aurelius rises at the 25-minute mark.
-**New in 1.1.0** · Rescue Banana Juju and Hubby to unleash Monkey Slam and Haymaker. Try their attacks in **Assists** on the title screen. [All changes](CHANGELOG.md)
+**New in 1.2.0** · Rescue Powdur to shatter moths into lilac shards. Every fifth Heat Seeker rescue now brings a health pack with the airstrike. Try Powdur from **Assists** on the title screen. [All changes](CHANGELOG.md)
 
 
-**[Download for Windows 11 x64](https://github.com/LordIntellectual/mothfall/releases/download/v1.1.0/Mothfall-Setup-1.1.0-x64.exe)** · **[Download for Linux x86-64](https://github.com/LordIntellectual/mothfall/releases/download/v1.1.0/Mothfall-Player-linux-x86_64.tar.gz)** · [Release notes and checksums](https://github.com/LordIntellectual/mothfall/releases/tag/v1.1.0)
+**[Download for Windows 11 x64](https://github.com/LordIntellectual/mothfall/releases/download/v1.2.0/Mothfall-Setup-1.2.0-x64.exe)** · **[Download for Linux x86-64](https://github.com/LordIntellectual/mothfall/releases/download/v1.2.0/Mothfall-Player-linux-x86_64.tar.gz)** · [Release notes and checksums](https://github.com/LordIntellectual/mothfall/releases/tag/v1.2.0)
 
-**[Download Android preview APK](https://github.com/LordIntellectual/mothfall/releases/download/v1.1.0/Mothfall-1.1.0-android.apk)** · [Android release and checksum](https://github.com/LordIntellectual/mothfall/releases/tag/v1.1.0)
+**[Download Android preview APK](https://github.com/LordIntellectual/mothfall/releases/download/v1.2.0/Mothfall-1.2.0-android.apk)** · [Android release and checksum](https://github.com/LordIntellectual/mothfall/releases/tag/v1.2.0)
 
 ![Mothfall title](docs/promo/title.png)
 

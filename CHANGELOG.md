@@ -1,6 +1,6 @@
 # Mothfall Player Edition changelog
 
-## Unreleased · 1.2.0
+## 1.2.0 · Powdur and Heat Seeker supplies
 
 ### Heat Seeker rescues
 
