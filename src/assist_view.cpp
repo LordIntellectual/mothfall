@@ -97,8 +97,15 @@ void View::assistMenu() {
         d.cut(b.x, b.y, b.w, b.h, 10, bg, 8);
         d.text(label, b.mid().x, b.mid().y, 22, fg, Heavy, Center, 1.5f);
     };
-    button(assistBack, "BACK", 0x213353, white);
-    button(assistTry, "TRY ASSIST", theme, ink);
+    if (ui.pad.active) {
+        button(assistBack, ui.pad.cancel, 0x213353, white);
+        button(assistTry, ui.pad.accept, theme, ink);
+        d.text("Back", assistBack.mid().x, 592, 16, white, Bold, Center);
+        d.text("Try assist", assistTry.mid().x, 592, 16, white, Bold, Center);
+    } else {
+        button(assistBack, "BACK", 0x213353, white);
+        button(assistTry, "TRY ASSIST", theme, ink);
+    }
     d.text(unlocked ? "Rescued. Watch for their next signal."
                     : "Rescue this assist during a run to unlock the entry.",
            300, 630, 19, white);

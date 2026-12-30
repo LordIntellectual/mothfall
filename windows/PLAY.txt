@@ -12,6 +12,19 @@ GET STARTED
 Open Mothfall from the Start menu. Press Enter or click Launch Run.
 Requires a graphics driver with OpenGL 3.3 support.
 
+GAMEPAD
+Pair in system settings, then press a button or move either stick.
+Left stick or D-pad             Move
+Right stick                     Prioritise targets while held
+Trigger, shoulder or A          Dash while moving
+D-pad or stick                  Navigate
+A / B / X                       Confirm / back / reroll
+Start                           Pause or resume
+
+Button names above use Xbox layout. Weapons always fire automatically.
+Losing the active pad pauses play. Reconnect and press Start to resume.
+
+KEYBOARD AND MOUSE
 Arrows + Enter or left click    Navigate and launch
 WASD or arrow keys              Move
 Space while moving              Dash through danger
@@ -59,5 +72,5 @@ Font licenses are in assets\fonts.
 
 SOURCE AND ASSETS
 Source code under the Mozilla Public License 2.0
-https://github.com/LordIntellectual/mothfall/tree/v1.2.0
+https://github.com/LordIntellectual/mothfall/tree/v1.2.1
 See LICENSE, NOTICE and ASSET-LICENSE.txt for terms and credits.

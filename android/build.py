@@ -97,6 +97,13 @@ def main():
     with tempfile.TemporaryDirectory(prefix="mothfall-", dir=ROOT / "dist") as folder:
         work = Path(folder)
         shared["dependencies"](ROOT / "deps", work / "vendor")
+        # The pinned SDL Android driver normally takes up to three seconds
+        # to notice a lost pad. Shorten only its device scan interval.
+        driver = work / "vendor/SDL/src/joystick/android/SDL_sysjoystick.c"
+        source = driver.read_text()
+        interval = "timeout = SDL_GetTicks() + 3000;"
+        shared["require"](source.count(interval) == 1, "Review SDL gamepad polling interval")
+        driver.write_text(source.replace(interval, "timeout = SDL_GetTicks() + 200; /* Mothfall gamepad scan */"))
         for abi in abis:
             native(work, abi)
         package(work, work / out.name, args.keystore, args.password_file)

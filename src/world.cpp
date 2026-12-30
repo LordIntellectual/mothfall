@@ -931,6 +931,14 @@ void View::scene() {
         collapse(at(game.pos), resultsTime - game.timer);
     else
         pilot(at(game.pos));
+    if (game.page == Page::Combat && game.focus.sq() > 0) {
+        Vec tip = at(game.pos) + game.focus * 87;
+        Vec edge = tip - game.focus * 13, wing = game.focus.perp() * 9;
+        for (float side : {-1.f, 1.f}) {
+            d.line(edge + wing * side, tip, 7, ink);
+            d.line(edge + wing * side, tip, 3, aqua);
+        }
+    }
     int motes = d.low ? 21 : 65;
     for (int i = 0; i < motes; ++i) {
         float factor = noise(i * 71 + 22);

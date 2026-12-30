@@ -9,6 +9,8 @@ struct Controller {
     Screen &screen;
     Audio &audio;
     Options ui;
+    Gamepad gamepad{};
+    bool unfocused = false;
     bool done = false, dash = false;
     int frames = 0;
     SDL_FingerID thumb = 0;
@@ -161,6 +163,7 @@ struct Controller {
             dash = true;
     }
     void mouse(Vec p, bool click) {
+        ui.pad.active = false;
         ui.mouse = p;
         ui.mouseTtl = 140;
         if (!ui.touch)
@@ -228,6 +231,8 @@ struct Controller {
         }
     }
     void finger(Uint32 type, SDL_FingerID id, Vec p) {
+        if (type == SDL_FINGERDOWN || (type == SDL_FINGERMOTION && ui.steering && thumb == id))
+            ui.pad.active = false;
         // Only the finger that started steering can move or release the stick.
         if (type == SDL_FINGERUP) {
             if (ui.steering && thumb == id)
@@ -256,6 +261,7 @@ struct Controller {
         }
     }
     void pump() {
+        gamepad.start(ui.pad);
         SDL_Event e;
         while (SDL_PollEvent(&e)) {
             if (e.type == SDL_QUIT) {
@@ -268,6 +274,8 @@ struct Controller {
             }
             if (e.type == SDL_APP_WILLENTERBACKGROUND ||
                 (e.type == SDL_WINDOWEVENT && e.window.event == SDL_WINDOWEVENT_FOCUS_LOST)) {
+                unfocused = true;
+                gamepad.reset();
                 release();
                 if (ui.focusPause && !ui.paused && (g.page == Page::Combat || g.page == Page::Choice))
                     key(SDLK_ESCAPE);
@@ -280,8 +288,32 @@ struct Controller {
             if (ui.touch && ((e.type == SDL_MOUSEMOTION && e.motion.which == SDL_TOUCH_MOUSEID) ||
                              (e.type == SDL_MOUSEBUTTONDOWN && e.button.which == SDL_TOUCH_MOUSEID)))
                 continue;
-            if (e.type == SDL_KEYDOWN && !e.key.repeat)
+            if (e.type == SDL_APP_DIDENTERFOREGROUND ||
+                (e.type == SDL_WINDOWEVENT && e.window.event == SDL_WINDOWEVENT_FOCUS_GAINED))
+                unfocused = false;
+            if (e.type == SDL_CONTROLLERDEVICEADDED || e.type == SDL_CONTROLLERDEVICEREMOVED ||
+                e.type == SDL_CONTROLLERDEVICEREMAPPED) {
+                if (gamepad.device(e, ui.pad)) {
+                    dash = false;
+                    if (!ui.paused && (g.page == Page::Combat || g.page == Page::Choice))
+                        key(SDLK_ESCAPE);
+                }
+                continue;
+            }
+            if (!unfocused && (e.type == SDL_CONTROLLERAXISMOTION || e.type == SDL_CONTROLLERBUTTONDOWN)) {
+                SDL_Keycode action = gamepad.action(e, g.page, ui.paused, ui.pad);
+                if (ui.pad.active) {
+                    ui.mouseTtl = 0;
+                    SDL_ShowCursor(SDL_DISABLE);
+                }
+                if (action)
+                    key(action);
+                continue;
+            }
+            if (e.type == SDL_KEYDOWN && !e.key.repeat) {
+                ui.pad.active = false;
                 key(e.key.keysym.sym);
+            }
             if (e.type == SDL_MOUSEMOTION)
                 mouse(screen.mouse(e.motion.x, e.motion.y), false);
             if (e.type == SDL_MOUSEBUTTONDOWN && e.button.button == SDL_BUTTON_LEFT)
@@ -292,6 +324,10 @@ struct Controller {
     }
     void tick() {
         ++frames;
+        if (ui.pad.active && !unfocused) {
+            if (SDL_Keycode k = gamepad.navigation(g.page, ui.paused))
+                key(k);
+        }
         if (ui.mouseTtl > 0 && --ui.mouseTtl == 0)
             SDL_ShowCursor(SDL_DISABLE);
         if (ui.activity > 0)
@@ -311,6 +347,8 @@ struct Controller {
                 button(SDL_SCANCODE_S, SDL_SCANCODE_DOWN) - button(SDL_SCANCODE_W, SDL_SCANCODE_UP)};
             if (ui.steering && ui.stick.sq() > sqr(10.f))
                 input.move = ui.stick.unit();
+            if (ui.pad.active && !unfocused)
+                gamepad.read(input);
             input.dash = dash;
         }
         dash = false;

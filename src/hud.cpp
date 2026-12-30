@@ -171,7 +171,10 @@ void View::title() {
     d.shadowText(fmt("SORTIE  %03d", game.profile.runs + 1), 304, 587, 13, muted, Mono, Left, 1.f);
     if (game.profile.nextMoon())
         d.shadowText("BLOOD MOON   /   +25% CINDERS", 72, 609, 16, 0xff7183, Mono, Left, 1.45f);
-    if (ui.touch)
+    if (ui.pad.active) {
+        key(d, 68, 677, ui.pad.accept, "Select", 64);
+        key(d, 220, 677, ui.pad.pause, "Options", 80);
+    } else if (ui.touch)
         pad(d, optionsPad, "OPTIONS");
     else {
         key(d, 68, 677, "ENTER", "Select", 54);
@@ -285,11 +288,11 @@ void View::hud() {
     d.text(playLabel(), 1040, 681, 12, aqua, Mono, Left, .63f);
     d.text(fmt("RESCUED %02d", s.saved), 1246, 681, 13, white, Mono, Right, .72f);
     d.sprite(fanSprite(0), {1138, 680}, 24, 24);
-    if (!ui.touch)
+    if (!ui.touch || ui.pad.active)
         dashGauge({960, 660}, false);
     int index = 0;
     for (auto& note : game.toasts) {
-        float y = (ui.touch ? 227.f : 625.f) - 27 * index++;
+        float y = (ui.touch && !ui.pad.active ? 227.f : 625.f) - 27 * index++;
         float a = sat(note.ttl * .106f);
         float w = d.measure(note.text, 14, Bold) + 25;
         d.cut(20, y - 12, w, 24, 4, Ink(0x071024, .78f * a));
@@ -373,10 +376,10 @@ void View::draft() {
         d.text(fmt("MK %02d  /  %s", rank, upper(spec.name).c_str()), mid, y + 237, 15, col, Mono, Center,
                .95f, w - 28);
         d.wrapped(spec.description, mid, y + 273, 16.5f, 23, w - 42, Ink(0xc5d6ea), Bold, Center);
-        if (on || ui.touch) {
+        if (on || (ui.touch && !ui.pad.active)) {
             d.cut(x + 8, y + h - 40, w - 16, 33, 7, gold);
-            d.text(selectedLabel(), mid, y + h - 24, 15, ink, Heavy, Center, 1.16f);
-        } else {
+            d.text(ui.pad.active ? fmt("%s   EQUIP", ui.pad.accept) : selectedLabel(), mid, y + h - 24, 15, ink, Heavy, Center, 1.16f);
+        } else if (!ui.pad.active) {
             d.text(fmt("[%d]  SELECT", i + 1), mid, y + h - 23, 13, muted, Mono, Center, 1);
         }
     }
@@ -559,13 +562,13 @@ void View::touchControls() {
     dashGauge(ui.dashCenter(), true);
 }
 void View::overlay() {
-    if (ui.touch && !ui.paused && game.assist.phase != RescuePhase::Banner && (game.page == Page::Combat || game.page == Page::Choice))
+    if (ui.touch && !ui.pad.active && !ui.paused && game.assist.phase != RescuePhase::Banner && (game.page == Page::Combat || game.page == Page::Choice))
         touchControls();
     if (ui.paused) {
         d.block(0, 0, width, height, Ink(0x020618, .74f));
         d.cut(367, 87, 546, 551, 18, Ink(0x070f24, .96f));
         d.text(game.page == Page::Title ? "OPTIONS" : "HOLD FIRE", 641, 142, 36, white, Heavy, Center, 1.7f);
-        settingRow(0, game.page == Page::Title && ui.touch ? "Back" : "Resume", ui.touch ? "TAP" : "ESC");
+        settingRow(0, game.page == Page::Title && ui.touch ? "Back" : "Resume", ui.pad.active ? ui.pad.pause : ui.touch ? "TAP" : "ESC");
         if (ui.touch)
             settingRow(1, " -       Volume", fmt("+        %d%%", ui.volume));
         else
@@ -576,12 +579,14 @@ void View::overlay() {
         if (ui.touch) {
             settingRow(5, "Performance stats", ui.showStats ? "ON" : "OFF");
             settingRow(6, game.page == Page::Title ? "Exit game" : "Return to title",
-                       ui.confirm > 0 ? "CONFIRM" : "TAP");
-            d.text("Drag to move. Tap DASH while moving.", 640, 598, 19, aqua, Bold, Center);
+                       ui.confirm > 0 ? "CONFIRM" : ui.pad.active ? ui.pad.accept : "TAP");
+            d.text(ui.pad.active ? "L MOVE   /   R AIM   /   TRIGGER DASH" : "Drag to move. Tap DASH while moving.",
+                   640, 598, 18, aqua, Bold, Center);
         } else {
-            settingRow(5, "Fullscreen", "F11");
-            settingRow(6, "Exit game", ui.confirm > 0 ? "CONFIRM" : "ENTER");
-            d.text("WASD  /  MOVE      SPACE  /  DASH", 640, 598, 13, muted, Mono, Center, 1.26f);
+            settingRow(5, "Fullscreen", ui.pad.active ? ui.pad.accept : "F11");
+            settingRow(6, "Exit game", ui.confirm > 0 ? "CONFIRM" : ui.pad.active ? ui.pad.accept : "ENTER");
+            d.text(ui.pad.active ? "L MOVE   /   R AIM   /   TRIGGER DASH" : "WASD  /  MOVE      SPACE  /  DASH",
+                   640, 598, 13, muted, Mono, Center, 1.26f);
         }
     } else if (ui.activity > 0) {
         d.cut(458, 637, 364, 42, 6, Ink(0x070f22, .95f));

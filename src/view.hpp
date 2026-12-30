@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 #pragma once
 #include "gfx.hpp"
+#include "gamepad.hpp"
 #include "sim.hpp"
 #include "preferences.hpp"
 
@@ -10,6 +11,7 @@ inline constexpr Box backPad{62, 626, 192, 70};
 inline constexpr Box replayPad{70, 612, 213, 70}, titlePad{299, 612, 213, 70};
 
 struct Options : Preferences {
+    PadHints pad{};
     bool touch = false, swapped = false, steering = false;
     Vec anchor{}, stick{};
     Vec dashCenter() const { return {swapped ? 146.f : 1134.f, 518}; }

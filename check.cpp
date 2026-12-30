@@ -498,6 +498,100 @@ void checkDeviceAudio(const string& assets) {
     segment(Score::Play, false, true);
     segment(Score::Play, false, false);
 }
+void checkGamepad(Screen& screen, Audio& audio) {
+    SDL_SetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS, "1");
+    Game g(118);
+    Controller c{g, screen, audio, {}};
+    auto pump = [&] { c.pump(); };
+    pump();
+    int index = SDL_JoystickAttachVirtual(SDL_JOYSTICK_TYPE_GAMECONTROLLER, 6, 15, 0);
+    verify(index >= 0, "virtual pad creation");
+    auto* pad = SDL_JoystickOpen(index);
+    verify(pad != nullptr, "virtual device access");
+    pump();
+    c.tick();
+    verify(c.ui.pad.active, "controller hotplug");
+    auto axis = [&](int which, int value) {
+        verify(SDL_JoystickSetVirtualAxis(pad, which, Sint16(value)) == 0, "set stick");
+        pump();
+        c.tick();
+    };
+    auto press = [&](int which) {
+        for (int value : {1, 0}) {
+            verify(SDL_JoystickSetVirtualButton(pad, which, value) == 0, "set button");
+            pump();
+        }
+    };
+    axis(SDL_CONTROLLER_AXIS_LEFTY, -32000);
+    verify(c.ui.index == 3, "stick menu navigation");
+    axis(SDL_CONTROLLER_AXIS_LEFTY, 0);
+    press(SDL_CONTROLLER_BUTTON_A);
+    verify(g.page == Page::Assists, "open assists");
+    press(SDL_CONTROLLER_BUTTON_DPAD_RIGHT);
+    verify(c.ui.partner == 1, "pad roster");
+    press(SDL_CONTROLLER_BUTTON_B);
+    verify(g.page == Page::Title, "back");
+    press(SDL_CONTROLLER_BUTTON_A);
+    verify(g.page == Page::Combat, "pad launch");
+    Vec from = g.pos;
+    axis(SDL_CONTROLLER_AXIS_LEFTX, 3600);
+    verify((g.pos - from).sq() == 0, "drift dead zone");
+    axis(SDL_CONTROLLER_AXIS_LEFTX, 19000);
+    auto slow = g.vel.len();
+    verify(slow > 1 && slow < 25, "proportional speed");
+    axis(SDL_CONTROLLER_AXIS_LEFTX, 32000);
+    axis(SDL_CONTROLLER_AXIS_RIGHTY, -31000);
+    verify(g.vel.x > slow && g.focus.y < -.99f, "independent sticks");
+    g.mobs.clear();
+    g.spawn(0, g.pos + Vec{60, 0});
+    g.spawn(0, g.pos + Vec{0, -210});
+    g.indexMobs();
+    g.fireWeapons();
+    verify(g.aim.y < -.99f, "right stick favours indicated moth");
+    g.focus = {};
+    g.fireWeapons();
+    verify(g.aim.x > .99f, "centred stick restores normal targeting");
+    axis(SDL_CONTROLLER_AXIS_TRIGGERRIGHT, 32767);
+    verify(g.dash > 0 && g.dashDir.x > .99f, "trigger dash while aiming");
+    press(SDL_CONTROLLER_BUTTON_START);
+    verify(c.ui.paused, "start pauses");
+    c.tick();
+    press(SDL_CONTROLLER_BUTTON_B);
+    verify(!c.ui.paused, "back resumes");
+    g.prepareCards();
+    g.rerolls = 2;
+    int before = g.choice;
+    for (int i = 0; i < 32; ++i)
+        c.tick();
+    verify(g.choice == before, "held sticks do not change a fresh draft");
+    axis(SDL_CONTROLLER_AXIS_LEFTX, 0);
+    axis(SDL_CONTROLLER_AXIS_RIGHTY, 0);
+    press(SDL_CONTROLLER_BUTTON_X);
+    verify(g.rerolls == 1, "pad reroll");
+    before = g.choice;
+    press(SDL_CONTROLLER_BUTTON_DPAD_RIGHT);
+    verify(g.choice == (before + 1) % 3, "pad card selection");
+    press(SDL_CONTROLLER_BUTTON_A);
+    verify(g.page == Page::Combat, "pad equip");
+    SDL_JoystickClose(pad);
+    verify(SDL_JoystickDetachVirtual(index) == 0, "unplug controller");
+    pump();
+    verify(c.ui.paused && !c.ui.pad.active, "disconnect pauses and restores local controls");
+    index = SDL_JoystickAttachVirtual(SDL_JOYSTICK_TYPE_GAMECONTROLLER, 6, 15, 0);
+    pad = SDL_JoystickOpen(index);
+    verify(pad != nullptr, "reconnect controller");
+    pump();
+    press(SDL_CONTROLLER_BUTTON_START);
+    verify(!c.ui.paused && c.ui.pad.active, "resume with replacement pad");
+    c.ui.touch = true;
+    c.finger(SDL_FINGERDOWN, 12, {130, 500});
+    verify(!c.ui.pad.active && c.ui.steering, "touch takes over");
+    c.finger(SDL_FINGERUP, 12, {130, 500});
+    SDL_JoystickClose(pad);
+    SDL_JoystickDetachVirtual(index);
+    pump();
+    SDL_ResetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS);
+}
 int main(int argc, char **argv) {
     verify(argc >= 2, "missing assets");
     checkAssists();
@@ -520,6 +614,7 @@ int main(int argc, char **argv) {
         verify(mixer.song() == expected && loud > 300, "music playback");
     };
     Audio audio(argv[1], true);
+    checkGamepad(screen, audio);
     Game g(118);
     Controller c{g, screen, audio, {}};
     auto wait = [&](int seconds) {

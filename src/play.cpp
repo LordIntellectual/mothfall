@@ -10,13 +10,13 @@ void Game::menuTick() {
         --timer;
 }
 Vec Game::movement(Input in) {
-    if (in.move.sq() <= .03f)
+    if (in.move.sq() == 0)
         return {};
     steering = in.move.unit();
     if (in.dash && !dashCD && !dash) {
         dash = 13;
         dashDir = steering;
     }
-    return steering;
+    return in.move.limit(1);
 }
 } // namespace mf

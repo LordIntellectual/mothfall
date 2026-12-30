@@ -273,7 +273,28 @@ static Enemy* nextLink(Game& g, Vec from, float range, std::span<const int> hit 
 
 void Game::fireWeapons() {
     supportRun();
-    auto* near = nearest(pos, 301);
+    // The right stick favours an enemy in a forward cone. If the cone is
+    // empty, keep the normal firing rules, including area-weapon clustering.
+    auto priority = [&]() {
+        Enemy* best = nullptr;
+        if (focus.sq() > 0) {
+            float score = -1;
+            nearby(pos, 301, [&](Enemy& m) {
+                Vec offset = m.p - pos;
+                if (m.kind == ender || offset.sq() >= sqr(301))
+                    return;
+                float alignment = focus.dot(offset.unit());
+                float weight = alignment - offset.len() * .0004f;
+                if (alignment > .74f && weight > score) {
+                    score = weight;
+                    best = &m;
+                }
+            });
+        }
+        return best;
+    };
+    auto* preferred = priority();
+    auto* near = preferred ? preferred : nearest(pos, 301);
     if (near)
         aim = (near->p - pos).unit();
     for (int k = 0; k < slotCount; ++k) {
@@ -298,12 +319,14 @@ void Game::fireWeapons() {
                     overdrive(w, m, t->p);
         }
         if (near && --m.cooldown <= 0) {
-            Enemy* target = near->live() ? near : nearest(pos, 308);
+            if (preferred && !preferred->live())
+                preferred = priority();
+            Enemy* target = preferred ? preferred : near->live() ? near : nearest(pos, 308);
             if (!target) {
                 m.cooldown = 0;
                 continue;
             }
-            if (w == Nova || w == Vortex || w == Flare) {
+            if (!preferred && (w == Nova || w == Vortex || w == Flare)) {
                 int idx = clusterTarget(342);
                 if (idx >= 0)
                     target = &mobs[idx];

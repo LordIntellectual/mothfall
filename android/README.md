@@ -11,6 +11,12 @@ The signed APK includes the whole game and runs offline. It targets Android 8.0 
 3. Tap one upgrade card when you level up. Tap Reroll to replace all three cards. Bank 20, 100 and 250 Cinders for one, two and three uses per run. Weapons fire automatically. Tap the pause icon or use Android Back to pause. Under **Options**, tap **Move stick** to swap sides. The same menu controls sound, lighting and performance stats.
 4. A completed run saves progress in private app storage. Leaving a run early discards that run. Returning from another app pauses play while the process stays alive. Android can reclaim background apps. Install updates over the existing app to keep your campaign. Uninstalling or clearing app data removes it.
 
+## Controllers in the 1.2.1 preview
+
+Pair your controller in Android's Bluetooth settings or connect it over USB. Move a stick to switch the interface to controller prompts. The left stick controls speed and direction. Hold the right stick towards enemies to prioritise them while weapons fire automatically. Press a shoulder button or trigger while moving to dash. Tap the screen to restore the touch controls. Losing the active controller pauses the run.
+
+See the [button guide](../README.md#controllers-in-the-121-preview) for menu navigation, rerolls and pause controls.
+
 ## Personal builds on Linux
 
 Use the v1.2.0 game assets, which include artwork for Powdur, Banana Juju and their rewards. Copy the entire `assets` folder from the official Linux archive into the repository root. The [asset licence](../ASSET-LICENSE.txt) permits private builds with these files.
