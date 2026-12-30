@@ -13,7 +13,7 @@ The signed APK includes the whole game and runs offline. It targets Android 8.0 
 
 ## Controllers in the 1.2.1 preview
 
-Pair your controller in Android's Bluetooth settings or connect it over USB. Move a stick to switch the interface to controller prompts. The left stick controls speed and direction. Hold the right stick towards enemies to prioritise them while weapons fire automatically. Press a shoulder button or trigger while moving to dash. Tap the screen to restore the touch controls. Losing the active controller pauses the run.
+Pair your controller in Android's Bluetooth settings or connect it over USB. Move the left stick to switch the interface to controller prompts. The left stick controls speed and direction. Weapons aim and fire automatically. The right stick only navigates menus. Press a shoulder button or trigger while moving to dash. Tap the screen to restore the touch controls. Losing the active controller pauses the run.
 
 See the [button guide](../README.md#controllers-in-the-121-preview) for menu navigation, rerolls and pause controls.
 

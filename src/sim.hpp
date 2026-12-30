@@ -19,7 +19,6 @@ struct Game {
     Rng rng;
     bool visuals = true, bloodMoon = false;
     Vec moonOrigin{};
-    Vec focus{};
     Vec pos{}, vel{}, framing{}, aim = {1, 0}, steering = {1, 0}, dashDir = {1, 0};
     float stride = 0;
     int hp = 100, maxHp = 100, shield = 0, immune = 0, dash = 0, dashCD = 0;

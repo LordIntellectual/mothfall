@@ -24,19 +24,18 @@ All editions run offline. Desktop builds need OpenGL 3.3 or newer. GitHub's auto
 
 ### Controllers in the 1.2.1 preview
 
-Pair a Bluetooth controller in system settings or plug it in over USB. Move a stick or press a button to take over, even mid-run. The game uses SDL's standard gamepad mappings on Windows, Linux and Android.
+Pair a Bluetooth controller in system settings or plug it in over USB. Move the left stick or press a button to take over, even mid-run. The game uses SDL's standard gamepad mappings on Windows, Linux and Android.
 
 | Action | Xbox | PlayStation | Switch Pro |
 | --- | --- | --- | --- |
 | Move at variable speed | Left stick | Left stick | Left stick |
-| Prioritise targets | Right stick | Right stick | Right stick |
 | Dash while moving | Trigger, bumper or A | Trigger, shoulder or Cross | Trigger, shoulder or B |
 | Navigate | D-pad or either stick | D-pad or either stick | D-pad or either stick |
 | Confirm / back | A / B | Cross / Circle | B / A |
 | Reroll available upgrades | X | Square | Y |
 | Pause / resume | Start | Options | + |
 
-The D-pad also moves Nightfire at full speed. Aim the blue marker towards a threat to give it priority. Weapons keep firing automatically. Release the right stick or point it away from enemies to return to normal targeting.
+The D-pad also moves Nightfire at full speed. Weapons aim and fire automatically. The right stick only navigates menus.
 
 If your active controller disconnects, play pauses. Reconnect and resume, or switch to touch, mouse or keyboard. Button prompts depend on how your device identifies the controller.
 

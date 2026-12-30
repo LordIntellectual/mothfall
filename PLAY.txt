@@ -14,15 +14,14 @@ Launch mothfall or open a terminal in this folder and run ./mothfall
 For lower graphics load and a 30 fps cap use ./mothfall --lite
 
 GAMEPAD
-Pair in system settings, then press a button or move either stick.
+Pair in system settings, then press a button or move the left stick.
 Left stick or D-pad             Move
-Right stick                     Prioritise targets while held
 Trigger, shoulder or A          Dash while moving
-D-pad or stick                  Navigate
+D-pad or either stick           Navigate menus
 A / B / X                       Confirm / back / reroll
 Start                           Pause or resume
 
-Button names above use Xbox layout. Weapons always fire automatically.
+Button names above use Xbox layout. Weapons aim and fire automatically.
 Losing the active pad pauses play. Reconnect and press Start to resume.
 
 KEYBOARD AND MOUSE

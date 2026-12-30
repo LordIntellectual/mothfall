@@ -330,7 +330,6 @@ namespace mf {
 void Game::movePilot(Input in) {
     if (dashCD > 0)
         --dashCD;
-    focus = in.focus;
     Vec direction = movement(in);
     if (dash == 13) {
         dashCD = dashTicks();

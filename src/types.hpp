@@ -275,7 +275,6 @@ struct Card {
 struct Input {
     Vec move{};
     bool dash = false;
-    Vec focus{};
 };
 struct Totals {
     int kills = 0, bosses = 0, level = 1, saved = 0, xp = 0, grazes = 0, chain = 0, bestChain = 0;

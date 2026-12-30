@@ -13,15 +13,14 @@ Open Mothfall from the Start menu. Press Enter or click Launch Run.
 Requires a graphics driver with OpenGL 3.3 support.
 
 GAMEPAD
-Pair in system settings, then press a button or move either stick.
+Pair in system settings, then press a button or move the left stick.
 Left stick or D-pad             Move
-Right stick                     Prioritise targets while held
 Trigger, shoulder or A          Dash while moving
-D-pad or stick                  Navigate
+D-pad or either stick           Navigate menus
 A / B / X                       Confirm / back / reroll
 Start                           Pause or resume
 
-Button names above use Xbox layout. Weapons always fire automatically.
+Button names above use Xbox layout. Weapons aim and fire automatically.
 Losing the active pad pauses play. Reconnect and press Start to resume.
 
 KEYBOARD AND MOUSE

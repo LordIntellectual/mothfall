@@ -6,7 +6,7 @@
 
 - Use a supported Bluetooth or USB gamepad on Windows, Linux and Android. Connect before launch or during play. No restart or external button mapper is required.
 - Tilt the left stick for precise movement or use the D-pad for full speed. A circular dead zone filters small movements near the centre. Press a trigger, shoulder button or the bottom face button while moving to dash.
-- Point the right stick to prioritise enemies in the direction of the blue marker. Weapons keep firing. Normal targeting takes over when you release the stick or there is no suitable enemy in that direction.
+- Weapons aim and fire automatically with every input method. The right stick works in menus only. Moving it during combat leaves targeting, movement and touch controls unchanged.
 - Navigate menus with either stick or the D-pad. Confirm upgrades, spend rerolls, practise assists and pause from the controller. Holding a stick as a new menu opens will not scroll through choices.
 - Prompts follow the active input. Android hides the movement and dash buttons during controller play, keeps the dash cooldown visible and restores the touch layout on contact.
 - Disconnecting the active controller pauses the run. Reconnect and resume or use another input. Android checks for device changes more frequently to reduce the delay.

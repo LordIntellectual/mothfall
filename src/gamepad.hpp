@@ -132,6 +132,10 @@ class Gamepad {
             return 0;
         bool combat = !paused && page == Page::Combat;
         if (!press) {
+            // The right stick is menu-only. Ignore it before switching input devices.
+            if (combat && (event.caxis.axis == SDL_CONTROLLER_AXIS_RIGHTX ||
+                           event.caxis.axis == SDL_CONTROLLER_AXIS_RIGHTY))
+                return 0;
             int trigger = int(event.caxis.axis) - SDL_CONTROLLER_AXIS_TRIGGERLEFT;
             if (trigger >= 0 && trigger < 2) {
                 if (event.caxis.value < 10000) {
@@ -217,9 +221,6 @@ class Gamepad {
         Vec move = dpad.sq() ? dpad.limit(1) : stick(false);
         if (move.sq() > 0)
             in.move = move;
-        Vec focus = stick(true);
-        if (focus.sq() > 0)
-            in.focus = focus.unit();
     }
 };
 } // namespace mf
