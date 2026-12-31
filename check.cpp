@@ -218,7 +218,136 @@ void checkPowdur() {
     g.begin();
     verify(g.profile.assists == 3 && !a.gifts && p.shards.empty(), "no award carryover");
 }
+void checkRexworthAim() {
+    Game g(114);
+    g.begin(Salvo);
+    auto& a = g.assist;
+    a.index = 2;
+    for (int i = 0; i < 32; ++i) {
+        g.mobs.clear();
+        Vec heading = polar(i * tau / 32);
+        a.captive = g.pos + Vec{27, 36};
+        a.change(RescuePhase::Banner);
+        a.age = cutInTicks - 1;
+        g.assistBannerTick();
+        auto& r = a.rex;
+        Vec shoulderLine = a.captive - Vec{0, 45};
+        g.spawn(0, shoulderLine + heading * 220);
+        g.mobs.back().v = {};
+        g.indexMobs();
+        for (int j = 0; j <= rexDraw; ++j)
+            g.assistCombat();
+        verify(r.rounds.size() == 5 && (r.feet - a.captive).sq() == 0, "fire from a planted stance");
+        verify((r.muzzle() - shoulderLine).dot(heading) > 20, "barrel points out towards the target");
+        if (heading.y < -.999f)
+            verify(std::abs(r.muzzle().x - r.feet.x) > 12, "overhead shot clears halo");
+        for (const auto& shot : r.rounds)
+            verify((shot.p - shot.velocity * step - r.muzzle()).sq() < .001f, "every shot leaves the visible muzzle");
+        verify(r.rounds[2].velocity.unit().dot(heading) > .9999f, "centre shot follows target");
+        r.rounds.clear();
+    }
+}
+void checkRexworth() {
+    checkRexworthAim();
+    Game g(59);
+    g.profile.assists = 3;
+    g.begin(Salvo);
+    g.mobs.clear();
+    auto& a = g.assist;
+    auto& r = a.rex;
+    a.index = 2;
+    a.captive = g.pos;
+    a.change(RescuePhase::Captive);
+    g.assistEncounter();
+    verify(g.profile.assists == 11 && a.phase == RescuePhase::Banner, "third discovery keeps previous rescues");
+    for (int i = 0; i < cutInTicks; ++i)
+        g.stepFrame();
+    verify(a.phase == RescuePhase::Active && a.remaining == 30 * hz, "Rexworth rescue");
+    auto advance = [&] {
+        ++g.tick;
+        g.indexMobs();
+        g.assistCombat();
+    };
+    // Collect each wave at birth, without waiting for the front shots to expire.
+    auto checkFan = [&](Vec source) {
+        int count = 0;
+        float low = 10, high = -10;
+        for (int i = 0; i <= (rexWaves - 1) * rexInterval; ++i) {
+            advance();
+            for (auto& shot : r.rounds) {
+                ++count;
+                verify((shot.p - shot.velocity * step - source).sq() < .001f, "round starts at its owner");
+                low = min(low, shot.velocity.angle());
+                high = max(high, shot.velocity.angle());
+            }
+            r.rounds.clear();
+        }
+        verify(count == 41 && std::abs(high - low - pi / 2) < .001f, "41 rounds spanning 90 degrees");
+    };
+    g.aim = {1, 0};
+    for (int i = 0; i < rexDraw; ++i)
+        advance();
+    checkFan(r.muzzle());
+    verify(a.age == rexDashStart && (r.feet - a.captive).sq() == 0, "planted during the volley");
+    advance();
+    verify((r.feet - a.captive).sq() > 0 && rexLane < punchRadius / 2, "immediate narrow dash");
+    Vec centre = mix(r.start, r.end, .7f);
+    Vec side = (r.end - r.start).unit().perp();
+    g.spawn(0, centre);
+    g.spawn(0, centre + side * (rexLane + 20));
+    g.spawn(swarmKinds, centre);
+    g.spawn(ender, centre);
+    g.darts.push_back({centre, {}, 99, 4, 0, 0, 1});
+    while (a.age < rexCycle)
+        advance();
+    verify(!g.mobs[0].live() && g.mobs[1].live() && g.darts.empty(), "dash lane and intercept");
+    verify(g.mobs[2].total - g.mobs[2].hp == 320 && g.mobs[3].hp == g.mobs[3].total, "one dash hit per boss");
+    g.mobs.clear();
+    for (int i = 0; i <= rexDraw; ++i)
+        advance();
+    verify(r.rounds.size() == 5 && (r.feet - r.end).sq() < .001f, "firing resumes at the endpoint");
+    while (a.phase == RescuePhase::Active)
+        advance();
+    verify(a.phase == RescuePhase::Extract && a.age == 0 && !a.gifts, "extract before reward");
+    for (int i = 0; i < vineTicks; ++i)
+        advance();
+    verify(a.gifts == 8 && g.slotCount == 1, "signet costs no weapon slot");
+    for (int i = 1; i < signetInterval; ++i)
+        advance();
+    verify(r.rounds.empty(), "signet waits six seconds");
+    checkFan(g.pos - Vec{0, 28});
+    while (r.cooldown > 1)
+        advance();
+    checkFan(g.pos - Vec{0, 28});
+    // One round crosses a boss for multiple frames, intercepts a cloud of
+    // enemy shots, hits its second body and stops in front of a third.
+    g.spawn(swarmKinds, g.pos + Vec{40, 0});
+    g.spawn(0, g.pos + Vec{140, 0});
+    g.spawn(0, g.pos + Vec{190, 0});
+    r.rounds.push_back({g.pos, {roundSpeed, 0}});
+    for (int i = 0; i < 90; ++i)
+        g.darts.push_back({g.pos + Vec{float(i), 0}, {}, 99, 3, 0, 0, 1});
+    g.darts.push_back({g.pos + Vec{6, -22}, {0, 2640}, 99, 3, 0, 0, 1});
+    g.darts.push_back({g.pos + Vec{180, 0}, {}, 99, 3, 0, 0, 1});
+    for (int i = 0; i < 20; ++i)
+        advance();
+    verify(g.darts.size() == 1 && g.darts[0].p.x > g.pos.x + 170, "unlimited interceptions stop at second body");
+    verify(g.mobs[0].total - g.mobs[0].hp == 32 && !g.mobs[1].live() && g.mobs[2].live() &&
+           r.rounds.empty(), "pierce once and never hit the same boss twice");
+    g.mobs.clear();
+    for (float x : {26.f, 22.f, 18.f})
+        g.spawn(0, g.pos + Vec{x, 0});
+    r.rounds.push_back({g.pos, {roundSpeed, 0}});
+    advance();
+    verify(g.mobs[0].live() && !g.mobs[1].live() && !g.mobs[2].live() && r.rounds.empty(),
+           "resolve overlapping contacts in travel order");
+    verify(g.hp == g.maxHp, "friendly shots and dashes never hurt Nightfire");
+    g.page = Page::Results;
+    g.begin();
+    verify(a.gifts == 0 && r.rounds.empty() && g.profile.assists == 11, "only the discovery survives");
+}
 void checkAssists() {
+    checkRexworth();
     checkRescueSupplies();
     checkPowdur();
     checkDuoMovement();
@@ -751,6 +880,15 @@ int main(int argc, char **argv) {
         g.stepFrame();
     verify(g.page == Page::Assists && before.assists == g.profile.assists &&
            before.runs == g.profile.runs && before.marks == g.profile.marks, "practice isolation");
+    tap(assistNext.mid());
+    verify(c.ui.partner == 2, "touch Rexworth entry");
+    tap(assistTry.mid());
+    verify(g.assist.spec().id == Partner::Rexworth && g.assist.practice, "touch Rexworth practice");
+    g.pos = g.assist.captive;
+    for (int i = 0; i < 3000 && g.page == Page::Combat; ++i)
+        g.stepFrame();
+    verify(g.page == Page::Assists && before.assists == g.profile.assists &&
+           before.runs == g.profile.runs && before.marks == g.profile.marks, "Rexworth practice isolation");
     tap(assistBack.mid());
     tap(titleButtons[1].mid());
     tap(armoryBox(7).mid());

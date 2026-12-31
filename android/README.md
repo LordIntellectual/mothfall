@@ -1,12 +1,12 @@
 # Mothfall for Android
 
-[Download the Android preview](https://github.com/LordIntellectual/mothfall/releases/tag/v1.2.1)
+[Download the Android preview](https://github.com/LordIntellectual/mothfall/releases/tag/v1.3.0)
 
 The signed APK includes the whole game and runs offline. It targets Android 8.0 or later with a 64-bit ARM or x86 Android system, OpenGL ES 3.0 and a multitouch screen. It requests no Android permissions. Tested on an Android 15 x86-64 emulator. Physical phone and tablet testing is pending.
 
 ## Install and play
 
-1. Download **Mothfall-1.2.1-android.apk** from the official release on your Android device. Open the downloaded file and select **Install**. Android may ask you to allow installs from the browser or file manager you used. See [Android's installation guide](https://support.google.com/android/answer/9457058).
+1. Download **Mothfall-1.3.0-android.apk** from the official release on your Android device. Open the downloaded file and select **Install**. Android may ask you to allow installs from the browser or file manager you used. See [Android's installation guide](https://support.google.com/android/answer/9457058).
 2. Hold the device in landscape. Tap **Launch Run**. Drag anywhere on the left half to steer, then lift to stop. Tap **Dash** with a second finger while moving. The gold ring shows when you can dash again.
 3. Tap one upgrade card when you level up. Tap Reroll to replace all three cards. Bank 20, 100 and 250 Cinders for one, two and three uses per run. Weapons fire automatically. Tap the pause icon or use Android Back to pause. Under **Options**, tap **Move stick** to swap sides. The same menu controls sound, lighting and performance stats.
 4. A completed run saves progress in private app storage. Leaving a run early discards that run. Returning from another app pauses play while the process stays alive. Android can reclaim background apps. Install updates over the existing app to keep your campaign. Uninstalling or clearing app data removes it.
@@ -19,7 +19,7 @@ See the [button guide](../README.md#controllers) for menu navigation, rerolls an
 
 ## Personal builds on Linux
 
-Use the v1.2.1 game assets, which include artwork for Powdur, Banana Juju and their rewards. Copy the entire `assets` folder from the official Linux archive into the repository root. The [asset licence](../ASSET-LICENSE.txt) permits private builds with these files.
+Use the v1.3.0 game assets, which include artwork for Lord Rexworth, Powdur, Banana Juju and their rewards. Copy the entire `assets` folder from the official Linux archive into the repository root. The [asset licence](../ASSET-LICENSE.txt) permits private builds with these files.
 
 Use Ubuntu 24.04 with Python 3.12+, OpenJDK 17, CMake, Ninja, curl and FFmpeg. Set `ANDROID_HOME` to a local [Android SDK](https://developer.android.com/studio) with platform 35, build tools 35.0.1 and NDK 28.2.13676358. The build checks the same dependency hashes as the Windows port. It compiles the game for both architectures and builds the SDL Android launcher from the matching sources.
 

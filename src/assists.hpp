@@ -4,7 +4,7 @@
 
 namespace mf {
 // Stable save bits. Roster ordering can change independently of an existing save.
-enum class Partner { BananaJuju, Powdur };
+enum class Partner { BananaJuju, Powdur, Rexworth };
 struct AssistSpec {
     Partner id;
     u32 bit;
@@ -25,7 +25,14 @@ inline constexpr array assistRoster{
                "into eight lilac shards. Bosses take rapid damage inside her aura.",
                "Every four seconds, Nightfire fires sixteen purple shards. Each direct kill releases eight "
                "lilac shards. Lilac shards never split.",
-               30 * hz, 0xe1c8ff}
+               30 * hz, 0xe1c8ff},
+    AssistSpec{Partner::Rexworth, 8u, "Lord Rexworth", "Gentlemen don't fight. But when they do...",
+               "Gentleman's Signet",
+               "Rexworth fires his silver pistol in a 90-degree arc, then dashes through the swarm. "
+               "Each round clears enemy fire and stops at the second moth.",
+               "Every six seconds, Nightfire fires the same 41-round volley "
+               "through the swarm.",
+               30 * hz, 0x87ccff}
 };
 constexpr int assistCount = int(assistRoster.size());
 enum class RescuePhase { Idle, Captive, Banner, Active, Extract };
@@ -60,6 +67,27 @@ struct PowdurState {
     vector<Shard> shards;
     vector<Vec> bursts;
 };
+constexpr int rexDraw = 12, rexInterval = 8, rexWaves = 9;
+constexpr int rexDashStart = rexDraw + (rexWaves - 1) * rexInterval + 1;
+constexpr int rexCycle = 90, signetInterval = 6 * hz;
+constexpr float rexLane = 21, roundSpeed = 760, roundRadius = 5;
+struct SilverRound {
+    Vec p, velocity;
+    int life = 54, firstHit = -1;
+};
+struct RexworthState {
+    Vec feet{}, start{}, end{};
+    float aim = 0, signetAim = 0;
+    int face = 1, cooldown = signetInterval;
+    vector<SilverRound> rounds;
+    Vec shoulder() const { return feet + Vec{face * 9.f, -45}; }
+    Vec barrel(Vec axis, float recoil = 0) const {
+        // Bend the elbow out when aiming overhead to keep the pistol clear of the halo.
+        float bend = 11.f * smooth((-axis.y - .84f) / .16f);
+        return shoulder() + axis * (31.f - recoil) + axis.perp() * (face * (bend - 4.5f));
+    }
+    Vec muzzle() const { return barrel(polar(aim)); }
+};
 struct Assist {
     RescuePhase phase = RescuePhase::Idle;
     int index = 0, age = 0, remaining = 0, offered = 0, budget = 0, rollWave = 0, lastKills = 0, signalAt = 0;
@@ -70,6 +98,7 @@ struct Assist {
     // A repeat rescue can overlap the previous reward's firing cycle.
     BananaBurst fruit, slamFruit;
     PowdurState powdur;
+    RexworthState rex;
     const AssistSpec& spec() const { return assistRoster[index]; }
     int jump() const { return age % leapPeriod; }
     int punch() const { return age % punchPeriod; }

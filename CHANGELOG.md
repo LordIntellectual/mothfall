@@ -1,5 +1,16 @@
 # Mothfall Player Edition changelog
 
+## 1.3.0 · Lord Rexworth joins Assists
+
+- Follow the gold rescue arrow and free **Lord Rexworth**. His banner reads “Gentlemen don't fight. But when they do...” Find him on the third **Assists** page and choose **Try assist** to practise without changing your campaign.
+- For 30 seconds Rexworth draws his silver pistol, plants his feet and fires 41 blue rounds in a 90-degree arc. He dashes along a narrow blue lane immediately after the last shot and fires again from his new position.
+- Fixed a mismatch between Rexworth's stance and his shots. He turns towards the swarm, including straight up and down. The pistol points along the centre of the fan, and the flash and rounds start at the barrel.
+- Each round clears every enemy shot it crosses. It pierces the first enemy and stops on the second. Each hit deals 180 damage to a regular moth or 32 to a vulnerable boss. A large enemy only counts once per round.
+- His dash clears ordinary moths and enemy shots in its path. Each vulnerable boss takes 320 damage once per dash. The Last Light remains immune.
+- On departure he leaves the **Gentleman's Signet**. Every six seconds, Nightfire fires the same volley automatically, including while other assists are active. The signet takes no weapon slot and lasts for the rest of the run.
+- Existing assist discoveries carry over. A full run still offers two or three rescues without repeating a guest.
+- Added [Windows and Linux Steam shortcut instructions](README.md#launch-through-steam).
+
 ## 1.2.1 · Controller support
 
 - Use a supported Bluetooth or USB gamepad on Windows, Linux and Android. Connect before launch or during play. No restart or external button mapper is required.

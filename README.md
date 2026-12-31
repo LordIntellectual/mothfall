@@ -1,12 +1,13 @@
 # Mothfall
 
 Take control of Nightfire in a neon survival arcade game. Dodge the swarm, rescue the Heat Seekers and build a missile arsenal before Mothman Aurelius rises at the 25-minute mark.
-**New in 1.2.1** · Play with a Bluetooth or USB controller on Windows, Linux and Android. Steer with the left stick while Nightfire aims and fires automatically. [Controller guide](#controllers) · [All changes](CHANGELOG.md)
+**New in 1.3.0** · Rescue Lord Rexworth and take his silver pistol volley into battle. Try him right away from **Assists → Lord Rexworth → Try assist**.
 
+[Launch through Steam](#launch-through-steam) · [Controller guide](#controllers) · [All changes](CHANGELOG.md)
 
-**[Download for Windows 11 x64](https://github.com/LordIntellectual/mothfall/releases/download/v1.2.1/Mothfall-Setup-1.2.1-x64.exe)** · **[Download for Linux x86-64](https://github.com/LordIntellectual/mothfall/releases/download/v1.2.1/Mothfall-Player-linux-x86_64.tar.gz)** · [Release notes and checksums](https://github.com/LordIntellectual/mothfall/releases/tag/v1.2.1)
+**[Download for Windows 11 x64](https://github.com/LordIntellectual/mothfall/releases/download/v1.3.0/Mothfall-Setup-1.3.0-x64.exe)** · **[Download for Linux x86-64](https://github.com/LordIntellectual/mothfall/releases/download/v1.3.0/Mothfall-Player-linux-x86_64.tar.gz)** · [Release notes and checksums](https://github.com/LordIntellectual/mothfall/releases/tag/v1.3.0)
 
-**[Download Android preview APK](https://github.com/LordIntellectual/mothfall/releases/download/v1.2.1/Mothfall-1.2.1-android.apk)** · [Android release and checksum](https://github.com/LordIntellectual/mothfall/releases/tag/v1.2.1)
+**[Download Android preview APK](https://github.com/LordIntellectual/mothfall/releases/download/v1.3.0/Mothfall-1.3.0-android.apk)** · [Android release and checksum](https://github.com/LordIntellectual/mothfall/releases/tag/v1.3.0)
 
 ![Mothfall title](docs/promo/title.png)
 
@@ -21,6 +22,21 @@ All editions run offline. Desktop builds need OpenGL 3.3 or newer. GitHub's auto
 **Android preview** — Open the downloaded APK to install. Requires a 64-bit ARM or x86 device running Android 8.0 or later with OpenGL ES 3.0 and multitouch. Drag on the left to move and tap **Dash** on the right while moving. Tap a card to equip an upgrade. Swap sides in **Options**. [Installation, controls and personal builds](android/README.md).
 
 **Flashing lights and fast motion.** Reduced effects are available in the pause menu and through `--reduced-fx`. Bright flashes remain.
+
+### Launch through Steam
+
+You can add **Nightfire: Mothfall** to your Steam Library as a non-Steam game on Windows or Linux.
+
+1. Install the Windows release or extract the full Linux archive to a permanent folder. Launch the game once, then close it.
+2. In the Steam desktop client, open **Games → Add a Non-Steam Game to My Library**.
+3. Tick **Mothfall** if listed. Otherwise choose **Browse** and select the game itself.
+   - **Windows** — Paste `%LOCALAPPDATA%\Programs\Mothfall` into the file browser's address bar and choose `Mothfall.exe`. Leave the downloaded setup file alone.
+   - **Linux** — Open the extracted `Mothfall` folder and select `mothfall`. If needed, run `chmod +x ./mothfall` in that folder. Keep the `assets` folder beside the executable.
+4. Click **Add Selected Programs**, open **Library**, select Mothfall and press **Play**.
+
+To rename the shortcut to **Nightfire: Mothfall**, right-click it in your Library and open **Properties**. If you move the game, update **Target** to the executable and **Start In** to its containing folder.
+
+Steam creates a local shortcut. Get updates from [GitHub Releases](https://github.com/LordIntellectual/mothfall/releases/latest) and keep the same installation location to reuse it. [Steam's shortcut guide](https://help.steampowered.com/en/faqs/view/4B8B-9697-2338-40EC)
 
 ### Controllers
 
@@ -54,7 +70,7 @@ If your active controller disconnects, play pauses. Reconnect and resume, or swi
 
 Weapons fire automatically. Collect blue crystals to level up. The fight pauses until you choose an upgrade. Each Heat Seeker restores up to 5 HP. Every fifth rescue calls an airstrike that drops one 16 HP pickup, clears visible moths and enemy bullets and hits each vulnerable boss for 15% of its maximum health. Bank 20, 100 and 250 Cinders for up to three rerolls per run. Completed runs earn Cinders for permanent Armory unlocks. See [the play guide](PLAY.txt) for more controls.
 
-Follow the gold arrow to rescue a guest team. Touch the captives for 30 seconds of help and a special item that lasts for the rest of the run. Banana Juju and Hubby leave the Banana Blossom. Powdur leaves the #1 Black Vtuber Award, which fires sixteen purple shards every four seconds. Open **Assists** on the title screen and use the arrows to switch guests. **Try assist** lets you practise without changing your save.
+Follow the gold arrow to rescue a guest team. Touch the captives for 30 seconds of help and a special item that lasts for the rest of the run. Banana Juju and Hubby leave the Banana Blossom. Powdur leaves the #1 Black Vtuber Award, which fires sixteen purple shards every four seconds. Lord Rexworth fires a fan of piercing rounds between dashes. His Gentleman's Signet fires the same volley every six seconds. Open **Assists** on the title screen and use the arrows to switch guests. **Try assist** lets you practise without changing your save.
 
 Read the [changelog](CHANGELOG.md) for changes by version.
 

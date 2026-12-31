@@ -20,31 +20,61 @@ constexpr Sprite bunch = loot(424, 180, 172, 166), banana = loot(598, 194, 122, 
 constexpr Sprite powdurFrame(int i) {
     return {PowdurTeam, {(i % 3) / 3.f, (i / 3) / 2.f, 1.f / 3, .5f}};
 }
+constexpr Sprite rexFrame(int i) {
+    return {RexworthTeam, {(i % 3) / 3.f, (i / 3) / 2.f, 1.f / 3, .5f}};
+}
+constexpr Sprite rexAim(int i) {
+    return {RexworthAim, {(i % 3) / 3.f, (i / 3) / 2.f, 1.f / 3, .5f}};
+}
+// In the last atlas cell the shoulder is at (128,244), elbow at (230,244)
+// and muzzle at (422,201). Only the sleeve flexes during draw and recoil.
+void drawPistol(Draw& d, Vec shoulder, Vec tip, Vec axis, float side) {
+    constexpr float scale = 54.f / 512;
+    Vec down = axis.perp() * side;
+    Vec elbow = tip - axis * (192 * scale) + down * (43 * scale);
+    auto part = [&](int x0, int x1, Vec left, Vec right) {
+        Vec top = down * (-84 * scale), bottom = down * (68 * scale);
+        Sprite uv{RexworthAim, {(1024.f + x0) / 1536, 672.f / 1024, (x1 - x0) / 1536.f, 152.f / 1024}};
+        d.quad(left + top, right + top, right + bottom, left + bottom, white, uv);
+    };
+    part(80, 230, shoulder - (elbow - shoulder) * (48.f / 102), elbow);
+    part(230, 440, elbow, elbow + axis * (210 * scale));
+}
+constexpr Sprite signet = rexFrame(5);
+constexpr Ink champagne = 0xffdc88;
 constexpr Sprite trophy = powdurFrame(5);
 constexpr Ink lilac = 0xe1c8ff;
 Sprite portrait(const AssistSpec& spec) {
+    if (spec.id == Partner::Rexworth)
+        return {RexworthBanner};
     return {spec.id == Partner::Powdur ? PowdurBanner : JujuBanner};
 }
 void banner(Draw& d, const AssistSpec& spec, float x, float y, float slide) {
     Ink c(spec.color);
     d.block(x - 24, y - 10, 1330, 320, ink);
     d.block(x - 24, y - 5, 1330, 310, c);
-    d.gradient(x + 600, y, 700, 300, c, spec.id == Partner::Powdur ? white : Ink(0xffab16), true);
+    bool rex = spec.id == Partner::Rexworth;
+    Ink tip = spec.id == Partner::BananaJuju ? Ink(0xffab16) : white;
+    d.gradient(x + 600, y, 700, 300, c, tip, true);
     d.sprite(portrait(spec), {x + 360, y + 150}, 720, 300);
     d.quad({x + 719, y}, {x + 793, y}, {x + 726, y + 300}, {x + 637, y + 300}, c);
     for (int i = 0; i < 4; ++i) {
         float xx = x + 654 + i * 12;
-        d.line({xx + 82, y}, {xx, y + 300}, i == 0 ? 10 : 4, ink);
+        d.line({xx + 82, y}, {xx, y + 300}, i == 0 ? 10 : 4, rex && i == 1 ? champagne : ink);
     }
     for (int i = 0; i < 12; ++i) {
         float xx = x + 1192 + i * 28;
         d.line({xx + 82, y}, {xx, y + 300}, 13, ink.fade(.12f));
     }
     d.cut(x + 789, y + 43, 326, 44, 3, ink, 13);
-    d.text("ASSIST ACTIVATED", x + 814, y + 65, 23, c, Heavy, Left, 3, 284);
+    d.text("ASSIST ACTIVATED", x + 814, y + 65, 23, rex ? champagne : c, Heavy, Left, 3, 284);
     d.text(spec.name, x + 765, y + 143, 77, ink, Heavy, Left, -1, 471);
     d.line({x + 751, y + 189}, {x + 1227, y + 189}, 3, ink);
-    d.text(spec.subtitle, x + 748, y + 226, 30, ink, Bold, Left, 0, 480);
+    if (rex) {
+        d.text("Gentlemen don't fight.", x + 748, y + 213, 27, ink, Bold);
+        d.text("But when they do...", x + 748, y + 245, 27, ink, Bold);
+    } else
+        d.text(spec.subtitle, x + 748, y + 226, 30, ink, Bold, Left, 0, 480);
     for (int i = 0; i < 7; ++i) {
         float xx = x + 756 + i * 26 + slide * 26;
         d.line({xx, y + 264}, {xx - 8, y + 282}, 12, ink.fade(.68f - i * .09f));
@@ -67,7 +97,8 @@ void vine(Draw& d, Vec grip, float bend) {
 
 void View::assistMenu() {
     auto& spec = assistRoster[ui.partner];
-    bool solo = spec.id == Partner::Powdur;
+    bool rex = spec.id == Partner::Rexworth;
+    bool solo = spec.id != Partner::BananaJuju;
     Ink theme(spec.color);
     bool unlocked = (game.profile.assists & spec.bit) != 0;
     d.block(0, 0, width, height, Ink(0x04091c, .88f));
@@ -83,13 +114,14 @@ void View::assistMenu() {
     d.block(67, 168, 1146, 4, theme);
     d.sprite(portrait(spec), {379, 302}, 624, 260);
     d.text(spec.name, 91, 476, 49, white, Heavy);
-    d.text(spec.subtitle, 92, 525, 25, theme);
-    d.text(fmt(solo ? "SHATTER AURA   /   %ds" : "TEAM ATTACK   /   %ds", spec.duration / hz), 727, 198, 20, theme, Mono, Left, 2);
+    d.text(spec.subtitle, 92, 525, 25, theme, Bold, Left, 0, 578);
+    const char* move = rex ? "DUELLIST" : solo ? "SHATTER AURA" : "TEAM ATTACK";
+    d.text(fmt("%s   /   %ds", move, spec.duration / hz), 727, 198, 20, theme, Mono, Left, 2);
     d.wrapped(spec.moves, 727, 231, 19, 24, 457, white);
     d.ring({738, 338}, 9, 3, sea);
     d.text("Blue marks friendly attacks", 760, 338, 17, sea);
     d.block(727, 361, 450, 2, muted.fade(.4f));
-    d.sprite(solo ? trophy : flower, {759, 401}, solo ? 73 : 62, solo ? 73 : 49);
+    d.sprite(rex ? signet : solo ? trophy : flower, {759, 401}, solo ? 73 : 62, solo ? 73 : 49);
     d.text(spec.gift, 810, 400, 30, white, Heavy, Left, 0, 374);
     d.wrapped(spec.perk, 727, 444, 18.5f, 23, 457, white);
     d.text("RUN ITEM   /   NO BAY REQUIRED", 727, 540, 15, aqua, Mono, Left, 1.35f);
@@ -134,6 +166,22 @@ void View::assistGround() {
     }
     if (a.phase != Phase::Active || !a.age)
         return;
+    if (a.spec().id == Partner::Rexworth) {
+        if ((a.age - 1) % rexCycle >= rexDashStart) {
+            Vec start = at(a.rex.start), end = at(a.rex.end);
+            Vec dir = (end - start).unit(), side = dir.perp() * rexLane;
+            d.line(start, end, 2 * rexLane, sea.fade(.33f));
+            for (float s : {-1.f, 1.f}) {
+                d.line(start + side * s, end + side * s, 2.5f, sea);
+                d.ring(s > 0 ? end : start, rexLane, 2.5f, sea, .5f, dir.angle() - s * pi / 2);
+                for (int i = 1; i <= 5; ++i) {
+                    Vec point = mix(start, end, i / 6.f);
+                    d.line(point - dir * 11 + side * (.5f * s), point, 3, ice);
+                }
+            }
+        }
+        return;
+    }
     if (a.spec().id == Partner::Powdur) {
         Vec q = at(a.powdur.feet);
         d.disk(q, auraRadius, Ink(0x8060fc, .16f));
@@ -178,10 +226,58 @@ void View::assistGround() {
 void View::assistSprites() {
     const Assist& a = game.assist;
     if (a.phase == Phase::Captive || a.phase == Phase::Banner) {
-        if (a.spec().id == Partner::Powdur)
+        if (a.spec().id == Partner::Rexworth)
+            d.sprite(rexFrame(4), at(a.captive) - Vec{0, 24}, 63, 63);
+        else if (a.spec().id == Partner::Powdur)
             d.sprite(powdurFrame(4), at(a.captive) - Vec{0, 21}, 66, 66);
         else
             d.sprite(bound, at(a.captive) - Vec{0, 27}, 106, 87);
+    } else if ((a.phase == Phase::Active || a.phase == Phase::Extract) && a.spec().id == Partner::Rexworth) {
+        const auto& r = a.rex;
+        Vec feet = at(r.feet);
+        int beat = max(0, a.age - 1) % rexCycle;
+        float side = float(r.face);
+        d.disk(feet, 22, ink.fade(.62f), .33f);
+        if (a.phase == Phase::Extract) {
+            float u = float(a.age) / vineTicks, bloom = std::sin(u * pi);
+            Vec pivot = feet - Vec{0, 38 + 156 * u * u};
+            float size = 81 * (1 - smooth(u * 1.7f));
+            d.ring(feet, 52 * bloom, 3, champagne, 1, 0, .37f);
+            d.glow(pivot, 116 * bloom, sea);
+            d.sprite(rexFrame(0), pivot, side * size, size, 0, {}, smooth(u * 1.7f));
+            for (int i = 0; i < 12; ++i) {
+                Vec q = pivot + polar(i * tau / 12 + 4 * u, (51 + 19 * (i % 2)) * bloom);
+                d.diamond(q, 6 * bloom, i % 2 ? white : champagne, 1.8f);
+            }
+            d.sprite(signet, pivot, 91 * bloom, 91 * bloom);
+        } else if (beat >= rexDashStart) {
+            Vec behind = (r.start - r.end).unit();
+            for (int i = 0; i < 3; ++i) {
+                Vec tail = feet - Vec{0, 16.f + 12 * i};
+                d.line(tail, tail + behind * (52.f + i * 14), 4, sea.fade(.75f));
+            }
+            d.sprite(rexFrame(3), feet - Vec{0, 36}, side * 84, 84);
+        } else if (beat < 4) {
+            d.sprite(rexFrame(0), feet - Vec{0, 38}, side * 81, 81);
+        } else {
+            // Eight facing directions for the body, continuous rotation for the arm.
+            Vec forward = polar(r.aim);
+            float y = forward.y;
+            int pose = y < -.924f ? 0 : y < -.383f ? 1 : y > .924f ? 3 : y > .383f ? 4 : 2;
+            d.sprite(rexAim(pose), feet - Vec{0, 38}, side * 81, 81);
+            int kick = beat < rexDraw ? -1 : (beat - rexDraw) % rexInterval;
+            float recoil = kick == 1 ? 3.f : kick == 2 ? 1.5f : kick == 3 ? .5f : 0;
+            float angle = (forward * side).angle();
+            if (beat < rexDraw)
+                angle = mix(side * 1.2f, angle, smooth(float(beat - 4) / (rexDraw - 4)));
+            Vec axis = kick < 0 ? polar(angle) * side : forward;
+            Vec flash = at(r.barrel(axis, recoil));
+            drawPistol(d, at(r.shoulder()), flash, axis, side);
+            if (kick >= 0 && kick <= 2) {
+                d.glow(flash, 39, sea);
+                sparkle(flash, 14 - 3 * kick, white);
+            }
+        }
     } else if ((a.phase == Phase::Active || a.phase == Phase::Extract) && a.spec().id == Partner::Powdur) {
         const auto& p = a.powdur;
         Vec feet = at(p.feet);
@@ -240,6 +336,16 @@ void View::assistSprites() {
                 d.sprite(guard, b - Vec{0, 39}, 65 * f, 86);
         }
     }
+    for (const auto& b : a.rex.rounds) {
+        Vec tip = at(b.p);
+        if (!inView(tip, 36))
+            continue;
+        Vec dir = b.velocity / roundSpeed;
+        d.line(tip - dir * 27, tip, 5, sea.fade(.36f));
+        d.line(tip - dir * 15, tip, 7, sea);
+        d.line(tip - dir * 11, tip, 2.5f, ice);
+        d.disk(tip, 3, white);
+    }
     for (const auto& shard : a.powdur.shards) {
         Vec q = at(shard.p);
         if (!inView(q, 32))
@@ -285,9 +391,19 @@ void View::assistOverlay() {
         d.ring(hub, 22, 2, lilac, 1 - float(a.powdur.cooldown) / awardInterval);
         d.sprite(trophy, hub, 43, 43);
     }
+    if (a.gifts & assistRoster[2].bit) {
+        int slot = 0;
+        for (int i = 0; i < 2; ++i)
+            slot += (a.gifts & assistRoster[i].bit) != 0;
+        Vec hub = {354 + slot * 49.f, 673};
+        d.disk(hub, 22, ink);
+        d.ring(hub, 22, 2, champagne, 1 - float(a.rex.cooldown) / signetInterval);
+        d.sprite(signet, hub, 46, 46);
+    }
     if (a.practice) {
         d.cut(425, 632, 430, 48, 8, ink.fade(.9f));
-        const char* instruction = a.spec().id == Partner::Powdur ? "Touch Powdur" : "Touch the pair";
+        const char* instruction = a.spec().id == Partner::Rexworth ? "Touch Lord Rexworth"
+                                  : a.spec().id == Partner::Powdur ? "Touch Powdur" : "Touch the pair";
         const char* status = a.phase == Phase::Captive ? instruction : a.gifts ? a.spec().gift : "No damage";
         d.text(fmt("PRACTICE    /    %s", status), 640, 656, 18, white, Bold, Center, 1, 405);
     }
@@ -298,7 +414,7 @@ void View::assistOverlay() {
         d.block(778, 57, 139.f * a.remaining / a.spec().duration, 4, a.spec().color);
     }
     if (a.phase == Phase::Captive) {
-        Vec target = at(a.captive), q = target - Vec{0, a.spec().id == Partner::Powdur ? 86.f : 112.f};
+        Vec target = at(a.captive), q = target - Vec{0, a.spec().id == Partner::BananaJuju ? 112.f : 86.f};
         q.x = clamp(q.x, 68.f, 1212.f);
         q.y = clamp(q.y, 138.f, 584.f);
         Vec u = (target - q).unit(), v = u.perp();

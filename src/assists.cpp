@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 #include "sim.hpp"
+#include <span>
 
 namespace mf {
 namespace {
@@ -32,7 +33,10 @@ void blast(Game& g, Vec p, float radius, float damage, bool slam = false) {
 }
 // Score complete attacks once, before displaying the landing circle or lane.
 // A short lead helps when the pilot runs. Moving after the tell cannot steer it.
-Vec destination(Game& g, Vec start, bool leap) {
+enum class Move { Slam, Haymaker, Dash };
+Vec destination(Game& g, Vec start, Move move) {
+    bool leap = move == Move::Slam, duelling = move == Move::Dash;
+    float reach = leap ? slamRadius : duelling ? rexLane : punchRadius;
     Vec lead = g.vel.limit(170) * .38f;
     float rotation = g.assist.rng.range(0, tau);
     float best = -1e9f;
@@ -46,14 +50,14 @@ Vec destination(Game& g, Vec start, bool leap) {
         float score = -std::abs(length - (leap ? 245 : 380)) * .009f;
         score -= (end - g.pos - lead).len() * .003f;
         Vec other = leap ? g.assist.boxer : g.assist.landing;
-        if ((end - other).sq() < sqr(105))
+        if (!duelling && (end - other).sq() < sqr(105))
             score -= 3;
         for (const auto& m : g.mobs) {
             if (!m.live() || m.kind == ender || (m.p - g.pos).sq() > sqr(520))
                 continue;
-            Vec predicted = m.p + m.v.limit(160) * (leap ? .63f : .78f);
+            Vec predicted = m.p + m.v.limit(160) * (leap ? .63f : duelling ? .10f : .78f);
             float distance = leap ? (end - predicted).sq() : segdist2(predicted, start, end);
-            float radius = (leap ? slamRadius : punchRadius) + m.rad();
+            float radius = reach + m.rad();
             if (distance < sqr(radius))
                 score += (m.boss() ? 10.f : 1.f) * (1.25f - .6f * distance / sqr(radius));
         }
@@ -182,12 +186,165 @@ void skip(Game& g) {
         }
     }
 }
+// Pick one heading for the whole fan. Give close swarms and bosses priority.
+float fanHeading(Game& g, Vec from) {
+    static const auto headings = [] {
+        array<Vec, 32> directions;
+        for (int i = 0; i < int(directions.size()); ++i)
+            directions[i] = polar(i * tau / directions.size());
+        return directions;
+    }();
+    array<float, headings.size()> scores{};
+    for (const auto& m : g.mobs) {
+        if (!m.live() || m.kind == ender)
+            continue;
+        Vec v = m.p - from;
+        float distance = v.len();
+        if (distance > 670)
+            continue;
+        v = (v + m.v.limit(170) * (distance / roundSpeed)).unit();
+        float weight = (m.boss() ? 7.f : 1.f) / (1 + distance * .003f);
+        for (int i = 0; i < int(scores.size()); ++i) {
+            float dot = headings[i].dot(v);
+            if (dot >= .7071f)
+                scores[i] += weight * dot;
+        }
+    }
+    auto best = std::max_element(scores.begin(), scores.end());
+    return *best > 0 ? (best - scores.begin()) * tau / scores.size() : g.aim.angle();
+}
+void pistolFan(Game& g, Vec origin, float angle, int elapsed) {
+    if (elapsed < 0 || elapsed >= rexWaves * rexInterval || elapsed % rexInterval)
+        return;
+    // Interleave the five outer spokes and four gaps for a 90-degree fan.
+    for (int i = (elapsed / rexInterval) % 2; i <= 8; i += 2)
+        g.assist.rex.rounds.push_back({origin, polar(angle + (i - 4) * pi / 16, roundSpeed)});
+    g.effect(Effect::Ping, origin, {}, 6, 16, friendlyBlue);
+    g.sfx(Sound::Pistol);
+}
+void fireSignet(Game& g) {
+    auto& r = g.assist.rex;
+    if (g.assist.gifts & assistRoster[2].bit) {
+        Vec origin = g.pos - Vec{0, 28};
+        if (--r.cooldown <= 0) {
+            r.cooldown = signetInterval;
+            r.signetAim = fanHeading(g, origin);
+            g.effect(Effect::Ring, origin, {}, 18, 42, friendlyBlue);
+        }
+        pistolFan(g, origin, r.signetAim, signetInterval - r.cooldown);
+    }
+}
+void silverRounds(Game& g) {
+    auto& r = g.assist.rex;
+    if (r.rounds.empty())
+        return;
+    for (auto& b : r.rounds) {
+        Vec dir = b.velocity / roundSpeed;
+        constexpr float travel = roundSpeed * step;
+        // Keep the first two circle entries in travel order, independent of grid order.
+        struct Hit {
+            Enemy* target = nullptr;
+            float at = travel + 1;
+        };
+        Hit first, second;
+        g.nearby(b.p, travel + roundRadius + 70, [&](Enemy& m) {
+            if (m.id == b.firstHit || m.kind == ender)
+                return;
+            Vec delta = m.p - b.p;
+            float chord = sqr(m.rad() + roundRadius) - sqr(delta.dot(dir.perp()));
+            if (chord < 0)
+                return;
+            float along = delta.dot(dir), half = std::sqrt(chord);
+            if (along + half < 0 || along - half > travel)
+                return;
+            Hit hit{&m, max(0.f, along - half)};
+            if (hit.at < first.at) {
+                second = first;
+                first = hit;
+            } else if (hit.at < second.at)
+                second = hit;
+        });
+        float reach = travel;
+        for (auto hit : {first, second}) {
+            if (!hit.target)
+                break;
+            auto& m = *hit.target;
+            g.hurtMob(m, m.boss() ? 32 : 180);
+            if (!m.live())
+                m.assisted = true;
+            if (b.firstHit >= 0) {
+                reach = hit.at;
+                b.life = 0;
+                break;
+            }
+            b.firstHit = m.id;
+        }
+        // Sweep both moving shots only up to the second body. Interceptions cost no pierce.
+        Vec end = b.p + dir * reach;
+        for (auto& d : g.darts) {
+            if (d.ttl <= 0)
+                continue;
+            Vec offset = d.p - b.p;
+            float radius = roundRadius + d.radius;
+            // A cheap broad phase keeps dense boss patterns affordable.
+            float limit = radius + travel + (std::abs(d.v.x) + std::abs(d.v.y)) * step;
+            if (offset.sq() > sqr(limit))
+                continue;
+            Vec velocity = d.curl ? d.v.rot(d.curl * step) : d.v;
+            if (segdist2({}, offset, d.p + velocity * (reach / roundSpeed) - end) <= sqr(radius)) {
+                d.ttl = 0;
+                g.effect(Effect::Ping, d.p, {}, 10, 12, friendlyBlue);
+            }
+        }
+        b.p = end;
+        --b.life;
+    }
+    std::erase_if(r.rounds, [](const SilverRound& b) { return b.life <= 0; });
+    std::erase_if(g.darts, [](const Dart& d) { return d.ttl <= 0; });
+}
+void lunge(Game& g, Vec from, Vec to, float radius, int strike, float damage) {
+    sweep(g, from, to, radius, 0);
+    for (auto& m : g.mobs) {
+        if (m.live() && m.boss() && m.kind != ender && m.lastSweep != strike &&
+            segdist2(m.p, from, to) <= sqr(radius + m.rad())) {
+            m.lastSweep = strike;
+            g.hurtMob(m, damage);
+        }
+    }
+}
+void duel(Game& g) {
+    auto& r = g.assist.rex;
+    int frame = g.assist.age % rexCycle;
+    if (frame == 0) {
+        r.aim = fanHeading(g, r.feet - Vec{0, 45});
+        // Keep the same shoulder for a vertical shot, even with round-off at pi/2.
+        float dx = std::cos(r.aim);
+        if (std::abs(dx) > .001f)
+            r.face = dx < 0 ? -1 : 1;
+    }
+    if (frame < rexDashStart) {
+        pistolFan(g, r.muzzle(), r.aim, frame - rexDraw);
+        return;
+    }
+    if (frame == rexDashStart) {
+        r.start = r.feet;
+        r.end = destination(g, r.start, Move::Dash);
+        r.face = r.end.x < r.start.x ? -1 : 1;
+        g.sfx(Sound::Dash);
+        g.effect(Effect::Beam, r.start, r.end, 15, 8, friendlyBlue);
+    }
+    Vec last = r.feet;
+    float u = (frame - rexDashStart + 1.f) / (rexCycle - rexDashStart);
+    r.feet = mix(r.start, r.end, 1 - sqr(1 - u));
+    lunge(g, last, r.feet, rexLane, g.tick - frame, 320);
+}
+
 void duo(Game& g) {
     auto& a = g.assist;
     int j = a.jump(), p = a.punch();
     if (j == 0) {
         a.launch = a.juju;
-        a.landing = destination(g, a.launch, true);
+        a.landing = destination(g, a.launch, Move::Slam);
         g.sfx(Sound::JujuJump);
     }
     if (j <= jumpTicks) {
@@ -201,7 +358,7 @@ void duo(Game& g) {
     }
     if (p == 0) {
         a.rear = a.boxer;
-        a.fist = destination(g, a.rear, false);
+        a.fist = destination(g, a.rear, Move::Haymaker);
     }
     if (p >= chargeTicks && p < chargeTicks + slideTicks) {
         Vec last = a.boxer;
@@ -211,16 +368,7 @@ void duo(Game& g) {
             g.sfx(Sound::Flyby);
             g.effect(Effect::Beam, a.rear, a.fist, 18, 16, friendlyBlue);
         }
-        sweep(g, last, a.boxer, punchRadius, 0);
-        // Resolve a single boss hit per punch, regardless of how many frames overlap.
-        for (auto& m : g.mobs) {
-            int strike = g.tick - p;
-            if (m.live() && m.boss() && m.lastPunch != strike &&
-                segdist2(m.p, last, a.boxer) <= sqr(punchRadius + m.rad())) {
-                m.lastPunch = strike;
-                g.hurtMob(m, 450);
-            }
-        }
+        lunge(g, last, a.boxer, punchRadius, g.tick - p, 450);
     }
 }
 } // namespace
@@ -242,7 +390,9 @@ void Game::assistBannerTick() {
     if (++assist.age < cutInTicks)
         return;
     assist.change(Phase::Active);
-    if (assist.spec().id == Partner::Powdur) {
+    if (assist.spec().id == Partner::Rexworth) {
+        assist.rex.feet = assist.captive;
+    } else if (assist.spec().id == Partner::Powdur) {
         assist.powdur.feet = assist.captive;
         assist.powdur.velocity = {};
     } else {
@@ -255,6 +405,7 @@ void Game::assistBannerTick() {
 void Game::assistCombat() {
     auto& a = assist;
     crystals(*this);
+    fireSignet(*this);
     if (a.slamFruit.age >= bounceTicks)
         scatter(*this, a.slamFruit);
     if (a.gifts & assistRoster[0].bit)
@@ -270,6 +421,9 @@ void Game::assistCombat() {
             case Partner::Powdur:
                 skip(*this);
                 break;
+            case Partner::Rexworth:
+                duel(*this);
+                break;
         }
         ++a.age;
         if (--a.remaining == 0) {
@@ -283,6 +437,7 @@ void Game::assistCombat() {
         toast(string(a.spec().gift) + (first ? "  /  Acquired" : "  /  Already equipped"), a.spec().color);
         sfx(Sound::Reward);
     }
+    silverRounds(*this);
     // Append bursts after collision checks so the active shard list stays stable.
     auto& p = a.powdur;
     if (!p.bursts.empty()) {

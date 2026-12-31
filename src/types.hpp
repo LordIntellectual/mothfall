@@ -154,6 +154,7 @@ enum class Sound {
     AssistBanner,
     JujuJump,
     JujuSlam,
+    Pistol,
     Count
 };
 enum class Item { Crystal, Med, Friend, Vacuum, Shield };
@@ -217,7 +218,7 @@ struct Enemy {
     Vec p{}, v{}, aim{};
     float hp = 0, total = 0, phase = 0, slow = 0;
     bool assisted = false;
-    int lastPunch = -1;
+    int lastSweep = -1;
     bool boss() const { return kind >= swarmKinds; }
     const EnemySpec& spec() const { return species[kind]; }
     float rad() const { return spec().radius; }

@@ -21,6 +21,9 @@ assets/art/crown.png
 assets/art/cryptids.png
 assets/art/deck-props.png
 assets/art/deck.png
+assets/art/rexworth-banner.png
+assets/art/rexworth-team.png
+assets/art/rexworth-aim.png
 assets/art/heat-seekers.png
 assets/art/interceptor.png
 assets/art/juju-banner.png

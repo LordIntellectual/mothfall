@@ -130,6 +130,14 @@ Samples synth(Sound sound, int variant) {
             case Sound::Launch:
                 s = .42f * notes(164.8f, .093f, 7) + .38f * rumble * v + .17f * chirp(69, 158) * v;
                 break;
+            case Sound::Pistol: {
+                // A compact report with a bright slide click between volleys.
+                float crack = (raw - noiseMid) * std::exp(-92 * t);
+                float body = sine(110 * t + 2.4f * (1 - std::exp(-85 * t)));
+                float click = sine(1670 * t) * std::exp(-sqr((t - .042f) * 230));
+                s = .78f * crack + (.32f * body + .53f * noiseMid) * std::exp(-35 * t) + .11f * click;
+                break;
+            }
             case Sound::Volley:
                 s = .40f * noiseMid * v * v + .2f * chirp(435, 79) * v * v + .09f * rumble * v;
                 break;
