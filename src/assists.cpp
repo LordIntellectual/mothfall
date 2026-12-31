@@ -186,6 +186,97 @@ void skip(Game& g) {
         }
     }
 }
+// Strays keep independent destinations relative to their leader. The pack and
+// the Rose use separate storage so extraction never removes a run reward.
+void callStrays(std::span<Stray> cats, Vec origin, float reach, Rng& rng) {
+    float start = rng.range(0, tau);
+    for (size_t i = 0; i < cats.size(); ++i) {
+        auto& cat = cats[i];
+        cat = {};
+        Vec out = polar(start + tau * i / cats.size());
+        cat.feet = origin;
+        cat.offset = out * rng.range(reach * .62f, reach);
+        cat.velocity = out * rng.range(300, 425);
+        cat.face = out.x < 0 ? -1 : 1;
+        cat.retarget = 21 + rng.n(22);
+        cat.stride = rng.range(0, 4);
+    }
+}
+void roam(Game& g, std::span<Stray> cats, Vec leader, float reach) {
+    auto& rng = g.assist.rng;
+    for (auto& cat : cats) {
+        Vec gap = cat.feet - leader;
+        if (--cat.retarget <= 0 || (cat.offset - gap).sq() < sqr(21)) {
+            cat.retarget = 30 + rng.n(24);
+            // Pick a new stretch of the deck. Pounce on a moth near it if possible.
+            float angle = gap.angle() + (rng.n(2) ? 1.f : -1.f) * rng.range(.8f, 2.5f);
+            cat.offset = polar(angle, rng.range(.42f, 1.f) * reach);
+            Vec goal = leader + cat.offset;
+            float closest = sqr(92);
+            g.nearby(goal, 92, [&](Enemy& m) {
+                float d = (m.p - goal).sq();
+                if (m.kind != ender && d < closest && (m.p - leader).sq() < sqr(reach)) {
+                    closest = d;
+                    cat.offset = m.p - leader + m.v.limit(150) * .25f;
+                }
+            });
+        }
+        Vec push{};
+        for (const auto& other : cats) {
+            Vec away = cat.feet - other.feet;
+            if (away.sq() > .01f && away.sq() < sqr(40))
+                push += away.unit() * (40 - away.len());
+        }
+        Vec wish = cat.offset - gap;
+        float speed = clamp(wish.len() * 2.5f, 216.f, 450.f);
+        cat.velocity = mix(cat.velocity, (wish.unit() * speed + push.limit(48) * 6).limit(490), .14f);
+        Vec from = cat.feet;
+        cat.feet += cat.velocity * step;
+        cat.stride = wrap(cat.stride + cat.velocity.len() * step / 17, 4.f);
+        if (std::abs(cat.velocity.x) > 42)
+            cat.face = cat.velocity.x < 0 ? -1 : 1;
+        if (cat.rest > 0)
+            --cat.rest;
+        g.nearby(cat.feet, 95, [&](Enemy& m) {
+            if (m.kind == ender || segdist2(m.p, from, cat.feet) > sqr(strayRadius + m.rad()))
+                return;
+            if (m.boss()) {
+                if (cat.rest)
+                    return;
+                cat.rest = 24;
+                g.hurtMob(m, 30);
+            } else {
+                m.hp = 0;
+                m.assisted = true;
+            }
+            g.effect(Effect::Ping, m.p, {}, 10, 14, friendlyBlue);
+        });
+        for (auto& d : g.darts) {
+            if (d.ttl <= 0)
+                continue;
+            // Sweep the relative motion before the shot can hit Nightfire this tick.
+            Vec end = d.p + (d.curl ? d.v.rot(d.curl * step) : d.v) * step;
+            if (segdist2({}, d.p - from, end - cat.feet) <= sqr(strayRadius + d.radius)) {
+                d.ttl = 0;
+                g.effect(Effect::Ping, d.p, {}, 10, 11, friendlyBlue);
+            }
+        }
+    }
+    std::erase_if(g.darts, [](const Dart& d) { return d.ttl <= 0; });
+}
+void leadStrays(Game& g) {
+    auto& e = g.assist.ember;
+    // Follow beside Nightfire, leaving the pilot and her aiming reticle clear.
+    Vec flank = polar(g.assist.age * .014f + 2.5f, 103);
+    Vec wish = g.pos + flank + g.vel.limit(220) * .18f - e.feet;
+    e.velocity = mix(e.velocity, (wish * 5).limit(370), .12f);
+    e.feet += e.velocity * step;
+    e.stride = wrap(e.stride + e.velocity.len() * step / 23, 4.f);
+    if (std::abs(e.velocity.x) > 27)
+        e.face = e.velocity.x < 0 ? -1 : 1;
+    roam(g, e.pack, e.feet, packRange);
+}
+
 // Pick one heading for the whole fan. Give close swarms and bosses priority.
 float fanHeading(Game& g, Vec from) {
     static const auto headings = [] {
@@ -392,6 +483,12 @@ void Game::assistBannerTick() {
     assist.change(Phase::Active);
     if (assist.spec().id == Partner::Rexworth) {
         assist.rex.feet = assist.captive;
+    } else if (assist.spec().id == Partner::Ember) {
+        auto& e = assist.ember;
+        e.feet = assist.captive;
+        e.velocity = {};
+        e.stride = 0;
+        callStrays(e.pack, e.feet, packRange, assist.rng);
     } else if (assist.spec().id == Partner::Powdur) {
         assist.powdur.feet = assist.captive;
         assist.powdur.velocity = {};
@@ -406,6 +503,8 @@ void Game::assistCombat() {
     auto& a = assist;
     crystals(*this);
     fireSignet(*this);
+    if (a.gifts & assistRoster[3].bit)
+        roam(*this, a.ember.guards, pos, roseRange);
     if (a.slamFruit.age >= bounceTicks)
         scatter(*this, a.slamFruit);
     if (a.gifts & assistRoster[0].bit)
@@ -424,6 +523,9 @@ void Game::assistCombat() {
             case Partner::Rexworth:
                 duel(*this);
                 break;
+            case Partner::Ember:
+                leadStrays(*this);
+                break;
         }
         ++a.age;
         if (--a.remaining == 0) {
@@ -434,6 +536,11 @@ void Game::assistCombat() {
         a.change(Phase::Idle);
         bool first = !(a.gifts & a.spec().bit);
         a.gifts |= a.spec().bit;
+        if (a.spec().id == Partner::Ember) {
+            a.ember.pack = {};
+            if (first)
+                callStrays(a.ember.guards, pos, roseRange, a.rng);
+        }
         toast(string(a.spec().gift) + (first ? "  /  Acquired" : "  /  Already equipped"), a.spec().color);
         sfx(Sound::Reward);
     }

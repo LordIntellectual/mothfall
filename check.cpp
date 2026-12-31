@@ -218,6 +218,85 @@ void checkPowdur() {
     g.begin();
     verify(g.profile.assists == 3 && !a.gifts && p.shards.empty(), "no award carryover");
 }
+void checkEmber() {
+    Game g(43);
+    g.profile.assists = 11;
+    g.begin(Salvo);
+    g.mobs.clear();
+    auto& a = g.assist;
+    auto& e = a.ember;
+    a.index = 3;
+    a.captive = g.pos;
+    a.change(RescuePhase::Captive);
+    g.assistEncounter();
+    verify(g.profile.assists == 15 && a.phase == RescuePhase::Banner, "Ember discovery preserves previous rescues");
+    int before = g.tick;
+    for (int i = 0; i < cutInTicks; ++i)
+        g.stepFrame();
+    verify(g.tick == before && a.phase == RescuePhase::Active && a.remaining == 30 * hz, "Ember introduction");
+    verify(e.pack.size() == 32 && e.guards.size() == 4, "Stray counts");
+    for (const auto& cat : e.pack)
+        verify((cat.feet - a.captive).sq() == 0 && cat.velocity.len() > 0, "Strays start at Ember");
+    auto step = [&] {
+        ++g.tick;
+        g.indexMobs();
+        g.assistCombat();
+    };
+    g.spawn(7, g.pos);
+    g.spawn(0, g.pos + Vec{550, 0});
+    g.darts.push_back({g.pos + Vec{-40, 0}, {4800, 0}, 90, 4, 0, 0, 10});
+    g.darts.push_back({g.pos + Vec{550, 0}, {}, 90, 4, 0, 0, 10});
+    step();
+    verify(!g.mobs[0].live() && g.mobs[1].live() && g.darts.size() == 1 &&
+           g.darts.front().v.sq() == 0, "Stray intercepts a crossing shot and only clears contacts");
+    g.processFallen();
+    verify(g.stats.kills == 1 && g.darts.size() == 1, "Stray scores and suppresses death shots");
+    g.mobs.clear();
+    g.darts.clear();
+    g.spawn(swarmKinds, g.pos);
+    g.spawn(ender, g.pos);
+    step();
+    float hp = g.mobs[0].hp;
+    step();
+    verify(hp < g.mobs[0].total && hp == g.mobs[0].hp && g.mobs[1].hp == g.mobs[1].total,
+           "Strays respect boss cooldown and Last Light immunity");
+    g.mobs.clear();
+    for (int i = 0; i < 300; ++i) {
+        g.pos.x += 3;
+        step();
+    }
+    int spread = 0;
+    for (const auto& cat : e.pack) {
+        float dist = (cat.feet - e.feet).len();
+        verify(dist < packRange * 2, "Stray keeps up with Ember");
+        spread += dist > 100;
+    }
+    verify((e.feet - g.pos).len() < 200 && spread >= 12, "Ember follows and the pack spreads out");
+    while (a.phase == RescuePhase::Active && a.age < 30 * hz)
+        step();
+    verify(a.phase == RescuePhase::Extract && !a.gifts, "pack departs before Rose is granted");
+    for (int i = 0; i < vineTicks; ++i)
+        step();
+    verify(a.phase == RescuePhase::Idle && a.gifts == 4, "Ember's Rose");
+    for (const auto& cat : e.guards)
+        verify((cat.feet - g.pos).sq() == 0 && cat.velocity.len() > 0, "Rose calls four Strays from Nightfire");
+    for (int i = 0; i < 35 * hz; ++i) {
+        g.pos.y -= 2;
+        step();
+    }
+    for (const auto& cat : e.guards)
+        verify((cat.feet - g.pos).len() < roseRange * 2, "Rose follows without a timeout");
+    a.index = 1;
+    a.captive = g.pos;
+    a.change(RescuePhase::Captive);
+    g.spawn(0, e.guards[0].feet);
+    g.darts.push_back({e.guards[3].feet, {}, 90, 4, 0, 0, 10});
+    step();
+    verify(!g.mobs[0].live() && g.darts.empty(), "Rose defends during another rescue");
+    g.page = Page::Results;
+    g.begin();
+    verify(!a.gifts && g.profile.assists == 15, "only Ember discovery carries over");
+}
 void checkRexworthAim() {
     Game g(114);
     g.begin(Salvo);
@@ -250,7 +329,7 @@ void checkRexworthAim() {
 void checkRexworth() {
     checkRexworthAim();
     Game g(59);
-    g.profile.assists = 3;
+    g.profile.assists = 7;
     g.begin(Salvo);
     g.mobs.clear();
     auto& a = g.assist;
@@ -259,7 +338,7 @@ void checkRexworth() {
     a.captive = g.pos;
     a.change(RescuePhase::Captive);
     g.assistEncounter();
-    verify(g.profile.assists == 11 && a.phase == RescuePhase::Banner, "third discovery keeps previous rescues");
+    verify(g.profile.assists == 15 && a.phase == RescuePhase::Banner, "Rexworth discovery keeps previous rescues");
     for (int i = 0; i < cutInTicks; ++i)
         g.stepFrame();
     verify(a.phase == RescuePhase::Active && a.remaining == 30 * hz, "Rexworth rescue");
@@ -344,10 +423,11 @@ void checkRexworth() {
     verify(g.hp == g.maxHp, "friendly shots and dashes never hurt Nightfire");
     g.page = Page::Results;
     g.begin();
-    verify(a.gifts == 0 && r.rounds.empty() && g.profile.assists == 11, "only the discovery survives");
+    verify(a.gifts == 0 && r.rounds.empty() && g.profile.assists == 15, "only the discovery survives");
 }
 void checkAssists() {
     checkRexworth();
+    checkEmber();
     checkRescueSupplies();
     checkPowdur();
     checkDuoMovement();
@@ -889,6 +969,15 @@ int main(int argc, char **argv) {
         g.stepFrame();
     verify(g.page == Page::Assists && before.assists == g.profile.assists &&
            before.runs == g.profile.runs && before.marks == g.profile.marks, "Rexworth practice isolation");
+    tap(assistNext.mid());
+    verify(c.ui.partner == 3, "touch Ember entry");
+    tap(assistTry.mid());
+    verify(g.assist.spec().id == Partner::Ember && g.assist.practice, "touch Ember practice");
+    g.pos = g.assist.captive;
+    for (int i = 0; i < 3000 && g.page == Page::Combat; ++i)
+        g.stepFrame();
+    verify(g.page == Page::Assists && before.assists == g.profile.assists &&
+           before.runs == g.profile.runs && before.marks == g.profile.marks, "Ember practice isolation");
     tap(assistBack.mid());
     tap(titleButtons[1].mid());
     tap(armoryBox(7).mid());

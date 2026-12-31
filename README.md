@@ -1,13 +1,13 @@
 # Mothfall
 
 Take control of Nightfire in a neon survival arcade game. Dodge the swarm, rescue the Heat Seekers and build a missile arsenal before Mothman Aurelius rises at the 25-minute mark.
-**New in 1.3.0** · Rescue Lord Rexworth and take his silver pistol volley into battle. Try him right away from **Assists → Lord Rexworth → Try assist**.
+**New in 1.4.0** · Rescue Ember Paradox and unleash 32 Strays. Try the Queen of the Strays from **Assists → Ember Paradox → Try assist**.
 
 [Launch through Steam](#launch-through-steam) · [Controller guide](#controllers) · [All changes](CHANGELOG.md)
 
-**[Download for Windows 11 x64](https://github.com/LordIntellectual/mothfall/releases/download/v1.3.0/Mothfall-Setup-1.3.0-x64.exe)** · **[Download for Linux x86-64](https://github.com/LordIntellectual/mothfall/releases/download/v1.3.0/Mothfall-Player-linux-x86_64.tar.gz)** · [Release notes and checksums](https://github.com/LordIntellectual/mothfall/releases/tag/v1.3.0)
+**[Download for Windows 11 x64](https://github.com/LordIntellectual/mothfall/releases/download/v1.4.0/Mothfall-Setup-1.4.0-x64.exe)** · **[Download for Linux x86-64](https://github.com/LordIntellectual/mothfall/releases/download/v1.4.0/Mothfall-Player-linux-x86_64.tar.gz)** · [Release notes and checksums](https://github.com/LordIntellectual/mothfall/releases/tag/v1.4.0)
 
-**[Download Android preview APK](https://github.com/LordIntellectual/mothfall/releases/download/v1.3.0/Mothfall-1.3.0-android.apk)** · [Android release and checksum](https://github.com/LordIntellectual/mothfall/releases/tag/v1.3.0)
+**[Download Android preview APK](https://github.com/LordIntellectual/mothfall/releases/download/v1.4.0/Mothfall-1.4.0-android.apk)** · [Android release and checksum](https://github.com/LordIntellectual/mothfall/releases/tag/v1.4.0)
 
 ![Mothfall title](docs/promo/title.png)
 
@@ -70,7 +70,9 @@ If your active controller disconnects, play pauses. Reconnect and resume, or swi
 
 Weapons fire automatically. Collect blue crystals to level up. The fight pauses until you choose an upgrade. Each Heat Seeker restores up to 5 HP. Every fifth rescue calls an airstrike that drops one 16 HP pickup, clears visible moths and enemy bullets and hits each vulnerable boss for 15% of its maximum health. Bank 20, 100 and 250 Cinders for up to three rerolls per run. Completed runs earn Cinders for permanent Armory unlocks. See [the play guide](PLAY.txt) for more controls.
 
-Follow the gold arrow to rescue a guest team. Touch the captives for 30 seconds of help and a special item that lasts for the rest of the run. Banana Juju and Hubby leave the Banana Blossom. Powdur leaves the #1 Black Vtuber Award, which fires sixteen purple shards every four seconds. Lord Rexworth fires a fan of piercing rounds between dashes. His Gentleman's Signet fires the same volley every six seconds. Open **Assists** on the title screen and use the arrows to switch guests. **Try assist** lets you practise without changing your save.
+Follow the gold arrow to rescue a guest team. Touch the captives for 30 seconds of help and a special item that lasts for the rest of the run. Banana Juju and Hubby leave the Banana Blossom. Powdur leaves the #1 Black Vtuber Award, which fires sixteen purple shards every four seconds. Lord Rexworth fires a fan of piercing rounds between dashes. His Gentleman's Signet fires the same volley every six seconds. Ember Paradox brings 32 Strays to hunt moths and intercept enemy shots. Ember’s Rose keeps four Strays by Nightfire’s side for the rest of the run.
+
+Open **Assists** on the title screen and use the arrows to switch guests. **Try assist** lets you practise without changing your save.
 
 Read the [changelog](CHANGELOG.md) for changes by version.
 

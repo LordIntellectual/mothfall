@@ -21,6 +21,9 @@ assets/art/crown.png
 assets/art/cryptids.png
 assets/art/deck-props.png
 assets/art/deck.png
+assets/art/ember-banner.png
+assets/art/ember-team.png
+assets/art/ember-strays.png
 assets/art/rexworth-banner.png
 assets/art/rexworth-team.png
 assets/art/rexworth-aim.png

@@ -4,7 +4,7 @@
 
 namespace mf {
 // Stable save bits. Roster ordering can change independently of an existing save.
-enum class Partner { BananaJuju, Powdur, Rexworth };
+enum class Partner { BananaJuju, Powdur, Rexworth, Ember };
 struct AssistSpec {
     Partner id;
     u32 bit;
@@ -32,7 +32,13 @@ inline constexpr array assistRoster{
                "Each round clears enemy fire and stops at the second moth.",
                "Every six seconds, Nightfire fires the same 41-round volley "
                "through the swarm.",
-               30 * hz, 0x87ccff}
+               30 * hz, 0x87ccff},
+    AssistSpec{Partner::Ember, 4u, "Ember Paradox", "Queen of the Strays", "Ember's Rose",
+               "Ember follows Nightfire and calls 32 Strays. The kittens pounce on moths, claw bosses "
+               "and intercept enemy shots on contact.",
+               "A beacon for all those who are lost. Four Strays follow it to you and fight by your side "
+               "for the rest of the run.",
+               30 * hz, 0xff8693}
 };
 constexpr int assistCount = int(assistRoster.size());
 enum class RescuePhase { Idle, Captive, Banner, Active, Extract };
@@ -67,6 +73,19 @@ struct PowdurState {
     vector<Shard> shards;
     vector<Vec> bursts;
 };
+constexpr float strayRadius = 15.f, packRange = 305.f, roseRange = 167.f;
+struct Stray {
+    Vec feet{}, velocity{}, offset{};
+    int retarget = 0, face = 1, rest = 0;
+    float stride = 0;
+};
+struct EmberState {
+    Vec feet{}, velocity{};
+    float stride = 0;
+    int face = 1;
+    array<Stray, 32> pack{};
+    array<Stray, 4> guards{};
+};
 constexpr int rexDraw = 12, rexInterval = 8, rexWaves = 9;
 constexpr int rexDashStart = rexDraw + (rexWaves - 1) * rexInterval + 1;
 constexpr int rexCycle = 90, signetInterval = 6 * hz;
@@ -98,6 +117,7 @@ struct Assist {
     // A repeat rescue can overlap the previous reward's firing cycle.
     BananaBurst fruit, slamFruit;
     PowdurState powdur;
+    EmberState ember;
     RexworthState rex;
     const AssistSpec& spec() const { return assistRoster[index]; }
     int jump() const { return age % leapPeriod; }

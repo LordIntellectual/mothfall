@@ -42,6 +42,7 @@ enum Texture : int {
     Interceptor,
     JujuBanner, JujuTeam, JujuLoot,
     PowdurBanner, PowdurTeam,
+    EmberBanner, EmberTeam, EmberStrays,
     RexworthBanner, RexworthTeam, RexworthAim,
     ArtCount
 };

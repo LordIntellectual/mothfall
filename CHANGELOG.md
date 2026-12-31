@@ -1,5 +1,13 @@
 # Mothfall Player Edition changelog
 
+## 1.4.0 · Ember Paradox joins Assists
+
+- Rescue **Ember Paradox** to meet the **Queen of the Strays**. She follows Nightfire for 30 seconds with a pack of 32 red kittens. Look for the green diamond on each forehead and the blue rings beneath their paws.
+- Each Stray picks its own path, pounces on nearby moths and intercepts enemy shots. Contact takes out regular moths. Each kitten can claw a vulnerable boss for 30 damage once every 0.4 seconds. The Last Light remains immune.
+- When the pack leaves in a swirl of petals, **Ember's Rose** calls four Strays from Nightfire’s position. They patrol closer to her for the rest of the run, including during other assists. The Rose takes no weapon slot.
+- Find Ember on the fourth **Assists** page. **Try assist** includes the rescue, the full pack and a chance to try the Rose. Real rescues unlock her entry permanently.
+- A full run offers two or three different assists. No guest repeats, even if you miss their rescue. Existing discoveries and the first three menu positions carry over.
+
 ## 1.3.0 · Lord Rexworth joins Assists
 
 - Follow the gold rescue arrow and free **Lord Rexworth**. His banner reads “Gentlemen don't fight. But when they do...” Find him on the third **Assists** page and choose **Try assist** to practise without changing your campaign.
